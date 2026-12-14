@@ -1,0 +1,31 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter/wght.css';
+@import '@fontsource-variable/plus-jakarta-sans/wght.css';
+
+@theme {
+  --color-navy: #101b2d;
+  --color-gold: #d6b77a;
+  --color-ivory: #f8f7f4;
+  --color-surface: #ffffff;
+  --color-muted: #64748b;
+  --font-display: 'Plus Jakarta Sans Variable', sans-serif;
+  --font-sans: 'Inter Variable', sans-serif;
+  --spacing-gutter: clamp(1.25rem, 5vw, 5rem);
+}
+@layer base {
+  body {
+    @apply bg-ivory text-navy font-sans antialiased;
+  }
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    @apply font-display font-bold tracking-tight;
+  }
+  :focus-visible {
+    outline: 3px solid currentColor;
+    outline-offset: 4px;
+  }
+}
