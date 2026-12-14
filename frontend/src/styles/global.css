@@ -8,6 +8,7 @@
   --color-ivory: #f8f7f4;
   --color-surface: #ffffff;
   --color-muted: #64748b;
+  --color-ink-muted: #475569;
   --font-display: 'Plus Jakarta Sans Variable', sans-serif;
   --font-sans: 'Inter Variable', sans-serif;
   --spacing-gutter: clamp(1.25rem, 5vw, 5rem);

@@ -26,7 +26,7 @@ export function SectionHeading({
     >
       <div
         className={`inline-flex items-center gap-2.5 text-xs font-semibold tracking-[0.16em] uppercase ${
-          isDark ? 'text-gold' : 'text-navy/75'
+          isDark ? 'text-gold' : 'text-ink-muted'
         }`}
       >
         <span aria-hidden="true" className="h-px w-6 bg-gold" />
@@ -43,7 +43,7 @@ export function SectionHeading({
       {description ? (
         <p
           className={`text-base leading-relaxed sm:text-lg ${
-            isDark ? 'text-ivory/75' : 'text-muted'
+            isDark ? 'text-ivory/85' : 'text-ink-muted'
           }`}
         >
           {description}

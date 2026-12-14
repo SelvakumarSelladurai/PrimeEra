@@ -2,14 +2,14 @@
 
 Your Next Era Begins Here.
 
-Phase 2 delivers the PrimeEra digital bookstore landing page in React 19, TypeScript 6, Vite, and Tailwind CSS v4. All product copy, sample excerpts, cover artwork, and pricing (`₹199`) are placeholders until final launch assets and backend/checkout phases are implemented. No sales, customer accounts, or payment collection are active.
+Phase 3 hardens the PrimeEra frontend for responsive layouts, mobile conversion, WCAG 2.2 AA accessibility targets, SEO/social metadata, and production bundle performance. All product copy, sample excerpts, cover artwork, and pricing (`₹199`) remain placeholders until launch assets and backend/checkout phases are implemented. No sales, customer accounts, or payment collection are active.
 
 ## Technology Stack & Dependencies
 
-- React 19, TypeScript 6, Vite, Tailwind CSS v4, React Router
-- `motion` (`motion/react`) for reduced-motion-aware UI transitions and section reveals
-- `lucide-react` for consistent UI iconography
-- ESLint, Prettier, Vitest, and Playwright for formatting, type-checking, unit tests, and browser tests
+- React 19, TypeScript 6, Vite 8, Tailwind CSS v4, React Router 7
+- `motion` (`LazyMotion` + `domAnimation` + `m.*`) for reduced-motion-aware transitions
+- `lucide-react` for UI iconography
+- Vitest, React Testing Library, `jsdom`, `@vitest/coverage-v8`, Playwright, `@axe-core/playwright`, Lighthouse, ESLint, Prettier
 
 ## Local Development
 
@@ -21,55 +21,73 @@ npm ci
 npm run dev
 ```
 
-Vite serves the app at `http://127.0.0.1:5180`. Visit `/missing` and press `Tab` then `Enter` to verify keyboard recovery back to `/`.
+Vite serves the app at `http://127.0.0.1:5180`. Visit `/missing` and use `Tab` (or `Option+Tab` in macOS Safari) then `Enter` to verify keyboard recovery back to `/`.
 
-To override the public brand name, copy `.env.example` to `.env.local`, edit `VITE_SITE_NAME`, and restart Vite. Never place secrets or private files in frontend environment variables.
+## Environment Variables & Indexing Readiness
+
+Public environment variables are defined in [frontend/.env.example](frontend/.env.example):
+
+```env
+VITE_SITE_NAME=PrimeEra
+VITE_SITE_URL=
+VITE_ALLOW_INDEXING=false
+```
+
+- `VITE_SITE_URL` must be a valid public `https://` URL; `localhost`, `127.0.0.1`, `.local`, and plain `http://` URLs are rejected by `validatePublicSiteUrl` in `frontend/src/shared/utils/seo.ts`.
+- Indexing stays disabled (`noindex, nofollow` and `robots.txt` `Disallow: /`) whenever `VITE_ALLOW_INDEXING` is not `'true'`, `VITE_SITE_URL` is missing/invalid, or `primaryProduct.isPlaceholder` is `true`.
+- When `VITE_SITE_URL` is unset, `canonical`, `og:url`, `og:image`, and JSON-LD are omitted rather than emitting localhost URLs.
 
 ## Verification & Testing Commands
 
-From `frontend`, install Chromium once if needed with `npx playwright install chromium --only-shell`. Ensure port `4173` is free for Playwright preview tests, then run:
+### Installing Playwright Browsers
+
+```sh
+cd frontend
+npx playwright install chromium firefox webkit
+```
+
+*(Note: In this macOS environment, Playwright `1.66.0` bundled `firefox-1586` fails to launch with `Could not find profile folder`; Chromium and WebKit run by default, and Firefox can be opted in via `PLAYWRIGHT_FIREFOX=true`.)*
+
+### Available Scripts (`frontend/`)
 
 ```sh
 npm run format        # Apply Prettier formatting
 npm run format:check  # Verify Prettier formatting
-npm run lint          # Run ESLint with --max-warnings 0
-npm test              # Run Vitest unit tests
-npm run build         # Type-check (tsc -b) and build dist/
-npm run test:browser  # Run Playwright E2E and responsive tests
-npm run check         # Run format:check, lint, test, build, and test:browser
+npm run lint          # Run ESLint (--max-warnings 0)
+npm run typecheck     # Run TypeScript check (tsc -b)
+npm run test:unit     # Run Vitest unit & component tests
+npm run test:coverage # Run Vitest with V8 coverage report
+npm run build         # Type-check, build dist/, inject HTML SEO tags, write robots.txt
+npm run seo:generate  # Standalone dist/ robots.txt + sitemap.xml generator
+npm run assets:brand  # Regenerate public/ favicons, site.webmanifest, and og-primeera.png
+npm run test:browser  # Run Playwright E2E tests (routes, navigation, responsive, seo)
+npm run test:a11y     # Run @axe-core/playwright WCAG 2.2 AA scans
+npm run lighthouse    # Run 3x mobile + 3x desktop Lighthouse audits into reports/lighthouse/
+npm run check         # Run format:check, lint, typecheck, test:unit, build, test:browser, test:a11y
 ```
 
-## Architecture & Source Layout
+## Phase 3 Improvements
 
-```text
-frontend/src/
-├── app/App.tsx                         # MotionConfig + routes (/ and * 404 fallback)
-├── config/
-│   ├── site.ts                         # Brand name, tagline, contact/social/policy config
-│   ├── product.ts                      # Typed product catalog, chapters, preview excerpts
-│   └── landing.ts                      # Landing copy, benefits, audience, FAQ, testimonials
-├── features/landing/
-│   ├── LandingPage.tsx                 # Page composition and modal state
-│   └── components/                     # Navbar, Hero, BookMockup, Benefits, ChapterOverview,
-│                                       # TargetAudience, BookPreview, Pricing, Testimonials,
-│                                       # FAQ, FinalCTA, Footer, PurchaseNoticeModal
-├── shared/
-│   ├── ui/                             # Button, Container, Icon, Modal, PurchaseButton,
-│   │                                   # SectionHeading, Wordmark
-│   └── utils/currency.ts               # Intl.NumberFormat minor-unit currency helper
-├── styles/global.css                   # Tailwind v4 @theme tokens & locally hosted fonts
-└── types/                              # Strict TypeScript product & landing interfaces
-```
+- **Responsive UI**: Verified across 13 viewports (`320×568` through `1920×1080`, including `844×390` mobile landscape) plus 200% text zoom with zero horizontal overflow.
+- **Sticky Mobile Purchase CTA**: `StickyPurchaseBar.tsx` uses `IntersectionObserver` on `< 768px` viewports to appear only after the Hero CTA scrolls out of view, hides when Pricing, Final CTA, Footer, any modal, or the mobile drawer is active, respects `env(safe-area-inset-bottom)`, and unmounts hidden controls so keyboard focus never lands on invisible buttons.
+- **Accessibility**: Added a skip-to-main-content link, replaced low-contrast muted ink with `--color-ink-muted` (`#475569`, >= 6.7:1 on Ivory/Surface), bumped dark-surface copy contrast, enforced `>= 44×44px` interactive touch targets, added `aria-describedby` + background `inert` management + scrollbar-width compensation in `Modal.tsx`, and verified `prefers-reduced-motion`.
+- **Performance**: Replaced full `motion` runtime with `<LazyMotion features={domAnimation} strict>` + `m.*` and lazy-loaded `BookPreviewModal` and `PurchaseNoticeModal`, reducing initial JS from **153.98 kB gzipped** (`472.80 kB` total JS) to **134.37 kB gzipped** (`411.68 kB` initial / `421.26 kB` total JS across lazy chunks).
+- **SEO, Social & Brand Assets**: Injects static metadata at build time via `vite.config.ts` (`primeeraSeoPlugin`), generates `robots.txt` (and `sitemap.xml` when production indexing is enabled), adds original `public/images/og-primeera.png` (`1200×630`), `favicon.svg`, `favicon.ico`, PNG icons (`16`, `32`, `180`, `192`, `512`), and `site.webmanifest`.
 
-## Content & Configuration Guide
+## Content, Assets & Structured Data Guide
 
-- **Replace placeholder content**: Edit `frontend/src/config/product.ts` (`primaryProduct` title, subtitle, description, inclusions, `chapters`, and `previewPages`) and `frontend/src/config/landing.ts` (`hero`, `benefits`, `audience`, `faq`, `finalCta`). Set `isPlaceholder: false` on the product once final manuscript details are ready.
-- **Update pricing**: Monetary amounts are stored as integer minor units in `frontend/src/config/product.ts` (`price.amountMinor`, e.g., `19900` paise for `₹199`) and formatted via `formatMoney()` in `frontend/src/shared/utils/currency.ts` using `Intl.NumberFormat`.
-- **Replace the e-book cover**: Update `frontend/src/features/landing/components/BookMockup.tsx` (which currently renders an original Navy & Champagne Gold SVG cover) or swap in a locally stored image asset under `frontend/src/assets/images/` while preserving responsive aspect ratio and alt text.
-- **Enable genuine testimonials**: Add verified `Testimonial` entries to the `testimonials` array in `frontend/src/config/landing.ts`. When `testimonials` is empty (`[]`), `Testimonials.tsx` returns `null` so no empty section or spacing renders.
-- **Configure contact, social links, and policies**: Update `contactEmail`, `instagramUrl`, and `legalLinks` in `frontend/src/config/site.ts`. Unset entries display as `Pending confirmation` rather than linking to fabricated addresses.
-- **Temporary purchase button behaviour**: All `Buy Now` triggers use `frontend/src/shared/ui/PurchaseButton.tsx`, which currently opens `PurchaseNoticeModal` stating purchasing is unavailable in this Phase 2 preview. In Phase 5, replace the `onPurchaseClick` handler in `LandingPage.tsx` with checkout navigation.
+- **Replace placeholder content & pricing**: Edit `frontend/src/config/product.ts` (`price.amountMinor` in integer minor units, `chapters`, `previewPages`) and `frontend/src/config/landing.ts`. Set `isPlaceholder: false` once genuine product details are ready.
+- **Replace the social preview image**: Replace `frontend/public/images/og-primeera.png` (`1200×630`) or edit `frontend/scripts/generate-brand-assets.mjs` and run `npm run assets:brand`.
+- **Regenerate favicons**: Edit `FAVICON_SVG` in `frontend/scripts/generate-brand-assets.mjs` and run `npm run assets:brand`.
+- **Enable structured data**: `buildStructuredData` in `frontend/src/shared/utils/seo.ts` omits `Product`/`Book`/`Offer` JSON-LD while `product.isPlaceholder` is `true`. Once genuine details are configured, set `isPlaceholder: false` and pass `allowProductSchema: true` in `vite.config.ts`.
+- **Enable genuine testimonials & contact/legal links**: Add verified entries to `testimonials` in `frontend/src/config/landing.ts`, and update `contactEmail`, `instagramUrl`, and `legalLinks` in `frontend/src/config/site.ts`.
 
-## Production Build
+## Remaining Frontend Limitations & Pre-Launch Checklist
 
-Run `npm run build` in `frontend`, then `npm run preview` to inspect `dist/` locally. Serve `dist/` at the domain root with fallback to `index.html` for client routes while keeping missing static assets as HTTP 404s.
+- **Limitations**: Checkout (`PurchaseNoticeModal`), Razorpay integration, PDF delivery, backend APIs, and server-level HTTP 404 responses (Phase 8) are not implemented yet.
+- **Pre-Launch Checklist**:
+  1. Replace placeholder product title, subtitle, description, chapters, cover, and sample excerpts (`isPlaceholder: false`).
+  2. Confirm genuine pricing, currency, and refund/privacy/terms policies and publish legal pages.
+  3. Configure genuine `contactEmail` and `instagramUrl` in `src/config/site.ts`.
+  4. Set `VITE_SITE_URL=https://<your-domain>` and `VITE_ALLOW_INDEXING=true` in production build environment variables.
+  5. Rebuild (`npm run build`) and verify `dist/index.html`, `dist/robots.txt`, and `dist/sitemap.xml` before enabling live traffic and Phase 8 server 404 rules.

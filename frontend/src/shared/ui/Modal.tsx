@@ -1,10 +1,12 @@
 import { useEffect, useRef, type ReactNode } from 'react'
-import { AnimatePresence, motion } from 'motion/react'
+import { createPortal } from 'react-dom'
+import { AnimatePresence, m } from 'motion/react'
 
 interface ModalProps {
   isOpen: boolean
   onClose: () => void
   titleId: string
+  descriptionId?: string
   maxWidthClass?: string
   children: ReactNode
 }
@@ -16,11 +18,17 @@ export function Modal({
   isOpen,
   onClose,
   titleId,
+  descriptionId,
   maxWidthClass = 'max-w-lg',
   children,
 }: ModalProps) {
   const panelRef = useRef<HTMLDivElement>(null)
   const previousFocusRef = useRef<HTMLElement | null>(null)
+  const onCloseRef = useRef(onClose)
+
+  useEffect(() => {
+    onCloseRef.current = onClose
+  }, [onClose])
 
   useEffect(() => {
     if (!isOpen) return
@@ -30,8 +38,19 @@ export function Modal({
         ? document.activeElement
         : null
 
+    const appShell = document.getElementById('app-shell')
+    appShell?.setAttribute('inert', '')
+
+    const scrollY = window.scrollY
     const previousOverflow = document.body.style.overflow
+    const previousPaddingRight = document.body.style.paddingRight
+    const scrollbarWidth =
+      window.innerWidth - document.documentElement.clientWidth
+
     document.body.style.overflow = 'hidden'
+    if (scrollbarWidth > 0) {
+      document.body.style.paddingRight = `${scrollbarWidth}px`
+    }
 
     const focusTimer = window.requestAnimationFrame(() => {
       const panel = panelRef.current
@@ -47,7 +66,7 @@ export function Modal({
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') {
         event.preventDefault()
-        onClose()
+        onCloseRef.current()
         return
       }
 
@@ -84,19 +103,24 @@ export function Modal({
     return () => {
       window.cancelAnimationFrame(focusTimer)
       document.removeEventListener('keydown', handleKeyDown)
+      appShell?.removeAttribute('inert')
       document.body.style.overflow = previousOverflow
+      document.body.style.paddingRight = previousPaddingRight
+      if (window.scrollY !== scrollY) {
+        window.scrollTo(0, scrollY)
+      }
       previousFocusRef.current?.focus()
     }
-  }, [isOpen, onClose])
+  }, [isOpen])
 
-  return (
+  const content = (
     <AnimatePresence>
       {isOpen ? (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6"
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6"
           role="presentation"
         >
-          <motion.div
+          <m.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -106,11 +130,12 @@ export function Modal({
             aria-hidden="true"
           />
 
-          <motion.div
+          <m.div
             ref={panelRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby={titleId}
+            aria-describedby={descriptionId}
             tabIndex={-1}
             initial={{ opacity: 0, y: 12, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -119,9 +144,13 @@ export function Modal({
             className={`relative z-10 max-h-[90svh] w-full overflow-y-auto rounded-2xl border border-navy/10 bg-surface text-navy shadow-2xl ${maxWidthClass}`}
           >
             {children}
-          </motion.div>
+          </m.div>
         </div>
       ) : null}
     </AnimatePresence>
   )
+
+  return typeof document !== 'undefined'
+    ? createPortal(content, document.body)
+    : content
 }

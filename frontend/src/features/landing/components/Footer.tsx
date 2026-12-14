@@ -1,3 +1,4 @@
+import type { RefObject } from 'react'
 import { Mail } from 'lucide-react'
 import { landingContent } from '../../../config/landing'
 import { site } from '../../../config/site'
@@ -25,11 +26,18 @@ function InstagramIcon() {
   )
 }
 
-export function Footer() {
+interface FooterProps {
+  footerRef?: RefObject<HTMLElement | null>
+}
+
+export function Footer({ footerRef }: FooterProps) {
   const currentYear = new Date().getFullYear()
 
   return (
-    <footer className="border-t border-ivory/10 bg-navy py-14 text-ivory">
+    <footer
+      ref={footerRef}
+      className="border-t border-ivory/15 bg-navy py-14 text-ivory"
+    >
       <Container>
         <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-12">
           {/* Brand summary */}
@@ -38,7 +46,7 @@ export function Footer() {
             <p className="font-display text-sm font-semibold text-gold">
               {site.tagline}
             </p>
-            <p className="max-w-sm text-sm leading-relaxed text-ivory/70">
+            <p className="max-w-sm text-sm leading-relaxed text-ivory/85">
               {site.publisherSummary}
             </p>
           </div>
@@ -48,12 +56,12 @@ export function Footer() {
             <h2 className="text-xs font-semibold tracking-[0.16em] text-gold uppercase">
               Explore
             </h2>
-            <ul className="flex flex-col gap-2 text-sm text-ivory/75">
+            <ul className="flex flex-col gap-1 text-sm text-ivory/90">
               {landingContent.navLinks.map((link) => (
                 <li key={link.href}>
                   <a
                     href={link.href}
-                    className="transition-colors hover:text-ivory"
+                    className="inline-flex min-h-11 items-center transition-colors hover:text-gold"
                   >
                     {link.label}
                   </a>
@@ -67,7 +75,7 @@ export function Footer() {
             <h2 className="text-xs font-semibold tracking-[0.16em] text-gold uppercase">
               Connect
             </h2>
-            <ul className="flex flex-col gap-2.5 text-sm text-ivory/75">
+            <ul className="flex flex-col gap-2.5 text-sm text-ivory/90">
               <li className="flex items-center gap-2">
                 <InstagramIcon />
                 {site.instagramUrl ? (
@@ -75,7 +83,7 @@ export function Footer() {
                     href={site.instagramUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="transition-colors hover:text-ivory"
+                    className="inline-flex min-h-11 items-center transition-colors hover:text-gold"
                   >
                     Instagram
                   </a>
@@ -91,7 +99,7 @@ export function Footer() {
                 {site.contactEmail ? (
                   <a
                     href={`mailto:${site.contactEmail}`}
-                    className="transition-colors hover:text-ivory"
+                    className="inline-flex min-h-11 items-center transition-colors hover:text-gold"
                   >
                     {site.contactEmail}
                   </a>
@@ -107,20 +115,20 @@ export function Footer() {
             <h2 className="text-xs font-semibold tracking-[0.16em] text-gold uppercase">
               Policies
             </h2>
-            <ul className="flex flex-col gap-2 text-sm text-ivory/75">
+            <ul className="flex flex-col gap-2 text-sm text-ivory/90">
               {site.legalLinks.map((item) => (
                 <li key={item.id}>
                   {item.href ? (
                     <a
                       href={item.href}
-                      className="transition-colors hover:text-ivory"
+                      className="inline-flex min-h-11 items-center transition-colors hover:text-gold"
                     >
                       {item.label}
                     </a>
                   ) : (
-                    <span className="text-ivory/65">
+                    <span className="text-ivory/85">
                       {item.label}{' '}
-                      <span className="text-xs text-ivory/50">
+                      <span className="text-xs text-ivory/75">
                         ({item.statusLabel})
                       </span>
                     </span>
@@ -131,12 +139,12 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="mt-12 flex flex-col items-start justify-between gap-3 border-t border-ivory/10 pt-6 text-xs text-ivory/60 sm:flex-row sm:items-center">
+        <div className="mt-12 flex flex-col items-start justify-between gap-3 border-t border-ivory/15 pt-6 text-xs text-ivory/80 sm:flex-row sm:items-center">
           <p>
             © {currentYear} {site.name}. All rights reserved.
           </p>
           <p>
-            Phase 2 preview — placeholder edition details; checkout not yet
+            Phase 3 preview — placeholder edition details; checkout not yet
             active.
           </p>
         </div>

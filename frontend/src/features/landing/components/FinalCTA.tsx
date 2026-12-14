@@ -1,4 +1,5 @@
-import { motion } from 'motion/react'
+import type { RefObject } from 'react'
+import { m } from 'motion/react'
 import { landingContent } from '../../../config/landing'
 import { primaryProduct } from '../../../config/product'
 import { Container } from '../../../shared/ui/Container'
@@ -8,17 +9,18 @@ import { formatMoney } from '../../../shared/utils/currency'
 import type { Product } from '../../../types/product'
 
 interface FinalCTAProps {
+  finalBuyRef?: RefObject<HTMLDivElement | null>
   onPurchaseClick: (product: Product) => void
 }
 
-export function FinalCTA({ onPurchaseClick }: FinalCTAProps) {
+export function FinalCTA({ finalBuyRef, onPurchaseClick }: FinalCTAProps) {
   const product = primaryProduct
   const formattedPrice = formatMoney(product.price)
 
   return (
     <section
       aria-labelledby="final-cta-heading"
-      className="relative overflow-hidden bg-navy py-18 text-ivory sm:py-24"
+      className="relative overflow-hidden bg-navy py-16 text-ivory sm:py-24"
     >
       {/* Subtle architectural gold linework */}
       <div
@@ -31,11 +33,11 @@ export function FinalCTA({ onPurchaseClick }: FinalCTAProps) {
       />
 
       <Container className="relative z-10">
-        <motion.div
+        <m.div
           initial={{ opacity: 0, y: 16 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.05 }}
-          transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
           className="mx-auto flex max-w-2xl flex-col items-center gap-6 text-center"
         >
           <SectionHeading
@@ -47,31 +49,33 @@ export function FinalCTA({ onPurchaseClick }: FinalCTAProps) {
             description={landingContent.finalCta.description}
           />
 
-          <div className="flex flex-wrap items-center justify-center gap-3 text-sm text-ivory/85">
+          <div className="flex flex-wrap items-center justify-center gap-3 text-sm text-ivory/90">
             <span className="font-display text-2xl font-bold text-gold">
               {formattedPrice}
             </span>
-            <span aria-hidden="true" className="text-ivory/35">
+            <span aria-hidden="true" className="text-ivory/50">
               ·
             </span>
             <span>{product.format} Digital Edition</span>
-            <span aria-hidden="true" className="text-ivory/35">
+            <span aria-hidden="true" className="text-ivory/50">
               ·
             </span>
             <span>No account required</span>
           </div>
 
-          <PurchaseButton
-            label={`${landingContent.finalCta.ctaLabel} · ${formattedPrice}`}
-            variant="gold"
-            size="lg"
-            onPurchaseClick={onPurchaseClick}
-          />
+          <div ref={finalBuyRef}>
+            <PurchaseButton
+              label={`${landingContent.finalCta.ctaLabel} · ${formattedPrice}`}
+              variant="gold"
+              size="lg"
+              onPurchaseClick={onPurchaseClick}
+            />
+          </div>
 
-          <p className="text-xs text-ivory/65">
+          <p className="text-xs text-ivory/80">
             {landingContent.finalCta.plannedNote}
           </p>
-        </motion.div>
+        </m.div>
       </Container>
     </section>
   )

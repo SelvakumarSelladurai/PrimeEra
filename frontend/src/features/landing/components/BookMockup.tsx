@@ -1,4 +1,4 @@
-import { motion } from 'motion/react'
+import { m } from 'motion/react'
 import { site } from '../../../config/site'
 import type { Product } from '../../../types/product'
 
@@ -9,9 +9,9 @@ interface BookMockupProps {
 }
 
 const SIZE_CLASSES: Record<NonNullable<BookMockupProps['size']>, string> = {
-  hero: 'w-[235px] sm:w-[280px] lg:w-[310px]',
-  pricing: 'w-[180px] sm:w-[205px]',
-  preview: 'w-[190px] sm:w-[220px]',
+  hero: 'w-[228px] sm:w-[275px] lg:w-[308px]',
+  pricing: 'w-[176px] sm:w-[200px]',
+  preview: 'w-[186px] sm:w-[216px]',
 }
 
 export function BookMockup({
@@ -24,12 +24,13 @@ export function BookMockup({
   const bookCard = (
     <div
       className={`relative mx-auto select-none ${SIZE_CLASSES[size]}`}
-      aria-label={`${product.title} digital book cover mockup`}
+      role="img"
+      aria-label={`${product.title} — ${product.subtitle} (${product.format} edition placeholder cover)`}
     >
       {/* Natural ambient floor shadow */}
       <div
         aria-hidden="true"
-        className="absolute -bottom-5 left-5 right-3 h-7 rounded-full bg-navy/25 blur-xl"
+        className="absolute -bottom-5 left-5 right-3 h-7 rounded-full bg-navy/22 blur-xl"
       />
 
       {/* Simulated page block edge (thickness) */}
@@ -39,7 +40,7 @@ export function BookMockup({
       />
 
       {/* Hardcover front face */}
-      <div className="relative flex aspect-[3/4.2] flex-col justify-between overflow-hidden rounded-l-sm rounded-r-lg border border-gold/30 bg-navy p-5 text-ivory shadow-[0_24px_48px_-16px_rgba(16,27,45,0.55)] sm:p-6">
+      <div className="relative flex aspect-[3/4.2] flex-col justify-between overflow-hidden rounded-l-sm rounded-r-lg border border-gold/35 bg-navy p-5 text-ivory shadow-[0_24px_48px_-16px_rgba(16,27,45,0.55)] sm:p-6">
         {/* Spine crease shadow */}
         <div
           aria-hidden="true"
@@ -90,7 +91,7 @@ export function BookMockup({
             {site.name}
           </span>
           {product.isPlaceholder ? (
-            <span className="rounded border border-gold/35 bg-gold/10 px-1.5 py-0.5 text-[9px] font-medium tracking-wider text-gold uppercase">
+            <span className="rounded border border-gold/40 bg-gold/10 px-1.5 py-0.5 text-[9px] font-medium tracking-wider text-gold uppercase">
               Preview
             </span>
           ) : null}
@@ -109,7 +110,7 @@ export function BookMockup({
             {product.title}
           </p>
           <p
-            className={`leading-relaxed text-ivory/75 ${
+            className={`leading-relaxed text-ivory/85 ${
               isCompact ? 'text-[11px]' : 'text-xs sm:text-[13px]'
             }`}
           >
@@ -118,7 +119,7 @@ export function BookMockup({
         </div>
 
         {/* Bottom edition footer */}
-        <div className="relative z-10 flex items-center justify-between border-t border-gold/20 pt-3 pl-1.5 text-[10px] tracking-[0.14em] text-gold/90 uppercase">
+        <div className="relative z-10 flex items-center justify-between border-t border-gold/25 pt-3 pl-1.5 text-[10px] tracking-[0.14em] text-gold uppercase">
           <span>{product.format} Edition</span>
           <span>{product.language}</span>
         </div>
@@ -131,15 +132,15 @@ export function BookMockup({
   }
 
   return (
-    <motion.div
+    <m.div
       animate={{ y: [0, -6, 0] }}
       transition={{
         duration: 5.5,
-        repeat: Infinity,
+        repeat: 4,
         ease: 'easeInOut',
       }}
     >
       {bookCard}
-    </motion.div>
+    </m.div>
   )
 }
