@@ -12,10 +12,23 @@
   --font-sans: 'Inter Variable', sans-serif;
   --spacing-gutter: clamp(1.25rem, 5vw, 5rem);
 }
+
 @layer base {
-  body {
-    @apply bg-ivory text-navy font-sans antialiased;
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 5.5rem;
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+
+  body {
+    @apply bg-ivory text-navy font-sans antialiased selection:bg-gold/30 selection:text-navy;
+  }
+
   h1,
   h2,
   h3,
@@ -24,6 +37,7 @@
   h6 {
     @apply font-display font-bold tracking-tight;
   }
+
   :focus-visible {
     outline: 3px solid currentColor;
     outline-offset: 4px;
