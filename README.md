@@ -2,11 +2,18 @@
 
 Your Next Era Begins Here.
 
-Phase 1 provides a React 19 single-page app with a temporary home screen and a fallback route. No sales or customer data collection are enabled.
+Phase 3 hardens the PrimeEra frontend for responsive layouts, mobile conversion, WCAG 2.2 AA accessibility targets, SEO/social metadata, and production bundle performance. All product copy, sample excerpts, cover artwork, and pricing (`₹199`) remain placeholders until launch assets and backend/checkout phases are implemented. No sales, customer accounts, or payment collection are active.
 
-## Local development
+## Technology Stack & Dependencies
 
-Use Node.js 26 and npm 11. From the repository root run
+- React 19, TypeScript 6, Vite 8, Tailwind CSS v4, React Router 7
+- `motion` (`LazyMotion` + `domAnimation` + `m.*`) for reduced-motion-aware transitions
+- `lucide-react` for UI iconography
+- Vitest, React Testing Library, `jsdom`, `@vitest/coverage-v8`, Playwright, `@axe-core/playwright`, Lighthouse, ESLint, Prettier
+
+## Local Development
+
+Use Node.js 26 and npm 11. From the repository root:
 
 ```sh
 cd frontend
@@ -14,18 +21,73 @@ npm ci
 npm run dev
 ```
 
-Open the URL Vite prints. Visit `/missing` and use Tab then Enter to return home.
+Vite serves the app at `http://127.0.0.1:5180`. Visit `/missing` and use `Tab` (or `Option+Tab` in macOS Safari) then `Enter` to verify keyboard recovery back to `/`.
 
-To override the public brand name, copy `.env.example` to `.env.local`, edit `VITE_SITE_NAME` and restart Vite. Vite embeds public variables at build time. Never put secrets in this app.
+## Environment Variables & Indexing Readiness
 
-## Verification
+Public environment variables are defined in [frontend/.env.example](frontend/.env.example):
 
-From `frontend`, install the Chromium shell once with `npx playwright install chromium --only-shell`. Run `npm run check` with port 4173 free. This checks formatting, lint, Vitest, strict TypeScript, the production bundle and Chromium navigation at mobile and desktop widths. Use `npm run format` to apply Prettier.
+```env
+VITE_SITE_NAME=PrimeEra
+VITE_SITE_URL=
+VITE_ALLOW_INDEXING=false
+```
 
-## Production build
+- `VITE_SITE_URL` must be a valid public `https://` URL; `localhost`, `127.0.0.1`, `.local`, and plain `http://` URLs are rejected by `validatePublicSiteUrl` in `frontend/src/shared/utils/seo.ts`.
+- Indexing stays disabled (`noindex, nofollow` and `robots.txt` `Disallow: /`) whenever `VITE_ALLOW_INDEXING` is not `'true'`, `VITE_SITE_URL` is missing/invalid, or `primaryProduct.isPlaceholder` is `true`.
+- When `VITE_SITE_URL` is unset, `canonical`, `og:url`, `og:image`, and JSON-LD are omitted rather than emitting localhost URLs.
 
-Run `npm run build` in `frontend`. Use `npm run preview` to inspect `dist/` locally. Serve the generated files at the domain root with a fallback to `index.html` for client routes. Keep missing static assets as HTTP 404s.
+## Verification & Testing Commands
 
-## Source layout
+### Installing Playwright Browsers
 
-Within `frontend/src`, `app` owns routing, `features` groups screens by purpose, `shared/ui` holds reusable elements, and `config` owns public settings. Tailwind theme tokens, local font imports and base styles live in `styles/global.css`.
+```sh
+cd frontend
+npx playwright install chromium firefox webkit
+```
+
+*(Note: In this macOS environment, Playwright `1.66.0` bundled `firefox-1586` fails to launch with `Could not find profile folder`; Chromium and WebKit run by default, and Firefox can be opted in via `PLAYWRIGHT_FIREFOX=true`.)*
+
+### Available Scripts (`frontend/`)
+
+```sh
+npm run format        # Apply Prettier formatting
+npm run format:check  # Verify Prettier formatting
+npm run lint          # Run ESLint (--max-warnings 0)
+npm run typecheck     # Run TypeScript check (tsc -b)
+npm run test:unit     # Run Vitest unit & component tests
+npm run test:coverage # Run Vitest with V8 coverage report
+npm run build         # Type-check, build dist/, inject HTML SEO tags, write robots.txt
+npm run seo:generate  # Standalone dist/ robots.txt + sitemap.xml generator
+npm run assets:brand  # Regenerate public/ favicons, site.webmanifest, and og-primeera.png
+npm run test:browser  # Run Playwright E2E tests (routes, navigation, responsive, seo)
+npm run test:a11y     # Run @axe-core/playwright WCAG 2.2 AA scans
+npm run lighthouse    # Run 3x mobile + 3x desktop Lighthouse audits into reports/lighthouse/
+npm run check         # Run format:check, lint, typecheck, test:unit, build, test:browser, test:a11y
+```
+
+## Phase 3 Improvements
+
+- **Responsive UI**: Verified across 13 viewports (`320×568` through `1920×1080`, including `844×390` mobile landscape) plus 200% text zoom with zero horizontal overflow.
+- **Sticky Mobile Purchase CTA**: `StickyPurchaseBar.tsx` uses `IntersectionObserver` on `< 768px` viewports to appear only after the Hero CTA scrolls out of view, hides when Pricing, Final CTA, Footer, any modal, or the mobile drawer is active, respects `env(safe-area-inset-bottom)`, and unmounts hidden controls so keyboard focus never lands on invisible buttons.
+- **Accessibility**: Added a skip-to-main-content link, replaced low-contrast muted ink with `--color-ink-muted` (`#475569`, >= 6.7:1 on Ivory/Surface), bumped dark-surface copy contrast, enforced `>= 44×44px` interactive touch targets, added `aria-describedby` + background `inert` management + scrollbar-width compensation in `Modal.tsx`, and verified `prefers-reduced-motion`.
+- **Performance**: Replaced full `motion` runtime with `<LazyMotion features={domAnimation} strict>` + `m.*` and lazy-loaded `BookPreviewModal` and `PurchaseNoticeModal`, reducing initial JS from **153.98 kB gzipped** (`472.80 kB` total JS) to **134.37 kB gzipped** (`411.68 kB` initial / `421.26 kB` total JS across lazy chunks).
+- **SEO, Social & Brand Assets**: Injects static metadata at build time via `vite.config.ts` (`primeeraSeoPlugin`), generates `robots.txt` (and `sitemap.xml` when production indexing is enabled), adds original `public/images/og-primeera.png` (`1200×630`), `favicon.svg`, `favicon.ico`, PNG icons (`16`, `32`, `180`, `192`, `512`), and `site.webmanifest`.
+
+## Content, Assets & Structured Data Guide
+
+- **Replace placeholder content & pricing**: Edit `frontend/src/config/product.ts` (`price.amountMinor` in integer minor units, `chapters`, `previewPages`) and `frontend/src/config/landing.ts`. Set `isPlaceholder: false` once genuine product details are ready.
+- **Replace the social preview image**: Replace `frontend/public/images/og-primeera.png` (`1200×630`) or edit `frontend/scripts/generate-brand-assets.mjs` and run `npm run assets:brand`.
+- **Regenerate favicons**: Edit `FAVICON_SVG` in `frontend/scripts/generate-brand-assets.mjs` and run `npm run assets:brand`.
+- **Enable structured data**: `buildStructuredData` in `frontend/src/shared/utils/seo.ts` omits `Product`/`Book`/`Offer` JSON-LD while `product.isPlaceholder` is `true`. Once genuine details are configured, set `isPlaceholder: false` and pass `allowProductSchema: true` in `vite.config.ts`.
+- **Enable genuine testimonials & contact/legal links**: Add verified entries to `testimonials` in `frontend/src/config/landing.ts`, and update `contactEmail`, `instagramUrl`, and `legalLinks` in `frontend/src/config/site.ts`.
+
+## Remaining Frontend Limitations & Pre-Launch Checklist
+
+- **Limitations**: Checkout (`PurchaseNoticeModal`), Razorpay integration, PDF delivery, backend APIs, and server-level HTTP 404 responses (Phase 8) are not implemented yet.
+- **Pre-Launch Checklist**:
+  1. Replace placeholder product title, subtitle, description, chapters, cover, and sample excerpts (`isPlaceholder: false`).
+  2. Confirm genuine pricing, currency, and refund/privacy/terms policies and publish legal pages.
+  3. Configure genuine `contactEmail` and `instagramUrl` in `src/config/site.ts`.
+  4. Set `VITE_SITE_URL=https://<your-domain>` and `VITE_ALLOW_INDEXING=true` in production build environment variables.
+  5. Rebuild (`npm run build`) and verify `dist/index.html`, `dist/robots.txt`, and `dist/sitemap.xml` before enabling live traffic and Phase 8 server 404 rules.

@@ -2,9 +2,11 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router'
 import { App } from './app/App'
-import { site } from './config/site'
+import { seo } from './config/seo'
 import './styles/global.css'
-document.title = site.name
+
+document.title = seo.title
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
