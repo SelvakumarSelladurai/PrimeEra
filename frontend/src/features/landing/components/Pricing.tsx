@@ -2,7 +2,7 @@ import type { RefObject } from 'react'
 import { Check, FileText, UserCheck } from 'lucide-react'
 import { m } from 'motion/react'
 import { landingContent } from '../../../config/landing'
-import { primaryProduct } from '../../../config/product'
+import { useProduct } from '../ProductContext'
 import { Container } from '../../../shared/ui/Container'
 import { PurchaseButton } from '../../../shared/ui/PurchaseButton'
 import { SectionHeading } from '../../../shared/ui/SectionHeading'
@@ -16,7 +16,7 @@ interface PricingProps {
 }
 
 export function Pricing({ pricingBuyRef, onPurchaseClick }: PricingProps) {
-  const product = primaryProduct
+  const product = useProduct()
   const formattedPrice = formatMoney(product.price)
 
   return (

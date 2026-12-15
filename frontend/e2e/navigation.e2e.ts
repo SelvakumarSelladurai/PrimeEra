@@ -24,10 +24,10 @@ test.describe('Landing page navigation, modals, and sticky mobile CTA', () => {
     })
 
     await page.setViewportSize({ width: 1440, height: 900 })
-    await page.goto('/')
+    await page.goto('/books/the-next-era')
 
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      'Your Next Era Begins Here.',
+      'The Next Era',
     )
     await expect(page.getByText('₹199').first()).toBeVisible()
     await expect(
@@ -65,7 +65,7 @@ test.describe('Landing page navigation, modals, and sticky mobile CTA', () => {
     browserName,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
-    await page.goto('/')
+    await page.goto('/books/the-next-era')
 
     await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab')
     const skipLink = page.getByRole('link', { name: 'Skip to main content' })
@@ -84,7 +84,7 @@ test.describe('Landing page navigation, modals, and sticky mobile CTA', () => {
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
-    await page.goto('/')
+    await page.goto('/books/the-next-era')
 
     const heroBuyButton = page
       .locator('#overview')
@@ -109,7 +109,7 @@ test.describe('Landing page navigation, modals, and sticky mobile CTA', () => {
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
-    await page.goto('/')
+    await page.goto('/books/the-next-era')
 
     const previewButton = page
       .locator('#preview')
@@ -138,7 +138,7 @@ test.describe('Landing page navigation, modals, and sticky mobile CTA', () => {
 
   test('FAQ accordion toggles aria-expanded cleanly', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
-    await page.goto('/')
+    await page.goto('/books/the-next-era')
 
     const trigger = page.getByRole('button', {
       name: /How will I receive my e-book/i,
@@ -154,7 +154,7 @@ test.describe('Landing page navigation, modals, and sticky mobile CTA', () => {
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 })
-    await page.goto('/')
+    await page.goto('/books/the-next-era')
 
     const toggle = page.locator('button[aria-controls="mobile-navigation"]')
     await expect(toggle).toHaveAttribute('aria-expanded', 'false')
@@ -175,7 +175,7 @@ test.describe('Landing page navigation, modals, and sticky mobile CTA', () => {
   }) => {
     // Hidden on desktop regardless of scroll
     await page.setViewportSize({ width: 1440, height: 900 })
-    await page.goto('/')
+    await page.goto('/books/the-next-era')
     await page.locator('#whats-inside').scrollIntoViewIfNeeded()
     await expect(
       page.getByRole('complementary', { name: 'Quick purchase bar' }),
@@ -213,7 +213,7 @@ test.describe('Landing page navigation, modals, and sticky mobile CTA', () => {
   test('respects prefers-reduced-motion media feature', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.setViewportSize({ width: 1280, height: 720 })
-    await page.goto('/')
+    await page.goto('/books/the-next-era')
 
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     const scrollBehavior = await page.evaluate(

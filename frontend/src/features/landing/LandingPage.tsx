@@ -1,3 +1,4 @@
+import { ProductContext } from './ProductContext'
 import { lazy, Suspense, useRef, useState } from 'react'
 import type { Product } from '../../types/product'
 import { Benefits } from './components/Benefits'
@@ -19,7 +20,7 @@ const LazyPurchaseNoticeModal = lazy(() =>
   })),
 )
 
-export function LandingPage() {
+export function LandingPage({ product }: { product: Product }) {
   const [isPreviewOpen, setIsPreviewOpen] = useState(false)
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [hasOpenedPurchase, setHasOpenedPurchase] = useState(false)
@@ -39,7 +40,7 @@ export function LandingPage() {
   }
 
   return (
-    <>
+    <ProductContext value={product}>
       <div id="app-shell" className="relative min-h-svh bg-ivory text-navy">
         <a
           href="#main-content"
@@ -100,6 +101,6 @@ export function LandingPage() {
           />
         </Suspense>
       ) : null}
-    </>
+    </ProductContext>
   )
 }

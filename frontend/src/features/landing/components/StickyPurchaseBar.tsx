@@ -1,6 +1,6 @@
 import { useEffect, useState, type RefObject } from 'react'
 import { AnimatePresence, m } from 'motion/react'
-import { primaryProduct } from '../../../config/product'
+import { useProduct } from '../ProductContext'
 import { PurchaseButton } from '../../../shared/ui/PurchaseButton'
 import { formatMoney } from '../../../shared/utils/currency'
 import type { Product } from '../../../types/product'
@@ -88,7 +88,7 @@ export function StickyPurchaseBar({
     !isCompetingTargetVisible &&
     !isSuspended
 
-  const product = primaryProduct
+  const product = useProduct()
   const formattedPrice = formatMoney(product.price)
 
   return (

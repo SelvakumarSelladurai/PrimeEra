@@ -4,7 +4,7 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { loadEnv, type Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
-import { primaryProduct } from './src/config/product.ts'
+import { primaryProduct, hasPlaceholders } from './src/config/product.ts'
 import {
   buildHtmlSeoTags,
   buildSeoConfig,
@@ -15,7 +15,7 @@ import {
 
 function primeeraSeoPlugin(mode: string): Plugin {
   const env = loadEnv(mode, process.cwd(), 'VITE_')
-  const seoConfig = buildSeoConfig(env, primaryProduct.isPlaceholder)
+  const seoConfig = buildSeoConfig(env, hasPlaceholders)
   const structuredData = buildStructuredData({
     seo: seoConfig,
     product: primaryProduct,
@@ -54,7 +54,7 @@ function primeeraSeoPlugin(mode: string): Plugin {
       const robotsContent = generateRobotsTxt(
         seoConfig.siteUrl,
         seoConfig.allowIndexing,
-        primaryProduct.isPlaceholder,
+        hasPlaceholders,
       )
       writeFileSync(resolve(distDir, 'robots.txt'), robotsContent, 'utf8')
 
@@ -62,7 +62,7 @@ function primeeraSeoPlugin(mode: string): Plugin {
       const sitemapContent = generateSitemapXml(
         seoConfig.siteUrl,
         seoConfig.allowIndexing,
-        primaryProduct.isPlaceholder,
+        hasPlaceholders,
       )
       if (sitemapContent) {
         writeFileSync(sitemapPath, sitemapContent, 'utf8')

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { AnimatePresence, m } from 'motion/react'
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
-import { primaryProduct } from '../../../config/product'
+import { useProduct } from '../ProductContext'
 import { Button } from '../../../shared/ui/Button'
 import { Modal } from '../../../shared/ui/Modal'
 import { BookMockup } from './BookMockup'
@@ -13,7 +13,7 @@ interface BookPreviewModalProps {
 
 export function BookPreviewModal({ isOpen, onClose }: BookPreviewModalProps) {
   const [pageIndex, setPageIndex] = useState(0)
-  const product = primaryProduct
+  const product = useProduct()
   const pages = product.previewPages
   const totalPages = pages.length
   const currentPage = pages[pageIndex] ?? pages[0]

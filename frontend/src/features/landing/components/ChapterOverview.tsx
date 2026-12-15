@@ -1,10 +1,11 @@
 import { m } from 'motion/react'
 import { landingContent } from '../../../config/landing'
-import { primaryProduct } from '../../../config/product'
+import { useProduct } from '../ProductContext'
 import { Container } from '../../../shared/ui/Container'
 import { SectionHeading } from '../../../shared/ui/SectionHeading'
 
 export function ChapterOverview() {
+  const product = useProduct()
   const { eyebrow, heading, description, placeholderNotice } =
     landingContent.chapters
 
@@ -28,7 +29,7 @@ export function ChapterOverview() {
         </div>
 
         <ol className="mt-10 grid grid-cols-1 gap-5 sm:mt-12 sm:gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {primaryProduct.chapters.map((chapter, index) => (
+          {product.chapters.map((chapter, index) => (
             <m.li
               key={chapter.number}
               initial={{ opacity: 0, y: 16 }}

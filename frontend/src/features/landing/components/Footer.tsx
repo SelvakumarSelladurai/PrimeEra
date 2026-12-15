@@ -27,10 +27,11 @@ function InstagramIcon() {
 }
 
 interface FooterProps {
+  storefront?: boolean
   footerRef?: RefObject<HTMLElement | null>
 }
 
-export function Footer({ footerRef }: FooterProps) {
+export function Footer({ footerRef, storefront }: FooterProps) {
   const currentYear = new Date().getFullYear()
 
   return (
@@ -57,7 +58,14 @@ export function Footer({ footerRef }: FooterProps) {
               Explore
             </h2>
             <ul className="flex flex-col gap-1 text-sm text-ivory/90">
-              {landingContent.navLinks.map((link) => (
+              {(storefront
+                ? [
+                    { href: '/', label: 'Home' },
+                    { href: '/books', label: 'All books' },
+                    { href: '#faq', label: 'FAQ' },
+                  ]
+                : landingContent.navLinks
+              ).map((link) => (
                 <li key={link.href}>
                   <a
                     href={link.href}

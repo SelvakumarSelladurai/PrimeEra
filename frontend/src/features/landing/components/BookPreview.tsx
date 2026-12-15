@@ -1,7 +1,7 @@
 import { lazy, Suspense, useState } from 'react'
 import { BookOpen } from 'lucide-react'
 import { landingContent } from '../../../config/landing'
-import { primaryProduct } from '../../../config/product'
+import { useProduct } from '../ProductContext'
 import { Button } from '../../../shared/ui/Button'
 import { Container } from '../../../shared/ui/Container'
 import { SectionHeading } from '../../../shared/ui/SectionHeading'
@@ -21,7 +21,7 @@ interface BookPreviewProps {
 
 export function BookPreview({ isOpen, onOpen, onClose }: BookPreviewProps) {
   const [hasOpened, setHasOpened] = useState(false)
-  const product = primaryProduct
+  const product = useProduct()
 
   function handleOpen() {
     setHasOpened(true)

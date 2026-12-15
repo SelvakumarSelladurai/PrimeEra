@@ -36,3 +36,61 @@ for (const width of [320, 1440]) {
     },
   )
 }
+
+test('search, filter, clear, browse and recover unknown slugs', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await page.getByRole('searchbox').fill('HAPPY')
+  await expect(page.getByRole('status')).toContainText('1 book')
+  await page.getByRole('link', { name: 'Lifestyle', exact: true }).click()
+  await expect(page.getByRole('status')).toContainText('No matching')
+  await page.getByText('Clear search and filters').click()
+  await expect(page.getByRole('status')).toContainText('3 books')
+  await page.getByRole('link', { name: 'Lifestyle', exact: true }).click()
+  await page.getByRole('link', { name: /Better Lifestyle/ }).click()
+  await expect(page).toHaveURL('/books/better-lifestyle')
+  await page
+    .getByRole('banner')
+    .getByRole('button', { name: /Buy Now/ })
+    .click()
+  await expect(page.getByRole('dialog')).toContainText(
+    'Better Lifestyle · ₹299',
+  )
+  for (const url of ['/books/unknown', '/category/unknown']) {
+    await page.goto(url)
+    await expect(page.locator('h1')).toHaveText('Page not found')
+  }
+})
+test('mobile preview and purchase stay on the selected book', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 700 })
+  for (const path of [
+    '/',
+    '/books',
+    '/category/mental-wellness',
+    '/books/happy-mind',
+  ]) {
+    await page.goto(path)
+    await expect(page.locator('h1')).toBeVisible()
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(320)
+  }
+  await page
+    .getByRole('button', { name: /Preview eBook/i })
+    .first()
+    .click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toContainText('Happy Mind')
+  await page.keyboard.press('ArrowRight')
+  await expect(dialog).toContainText('A minute of quiet')
+  await page.keyboard.press('Escape')
+  await page
+    .locator('main')
+    .getByRole('button', { name: /Buy Now/ })
+    .first()
+    .click()
+  await expect(dialog).toContainText('Happy Mind · ₹149')
+})

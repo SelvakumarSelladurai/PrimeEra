@@ -10,8 +10,8 @@ interface BookMockupProps {
 
 const SIZE_CLASSES: Record<NonNullable<BookMockupProps['size']>, string> = {
   hero: 'w-[228px] sm:w-[275px] lg:w-[308px]',
-  pricing: 'w-[176px] sm:w-[200px]',
-  preview: 'w-[186px] sm:w-[216px]',
+  pricing: 'w-[196px] sm:w-[200px]',
+  preview: 'w-[196px] sm:w-[216px]',
 }
 
 export function BookMockup({
@@ -40,7 +40,10 @@ export function BookMockup({
       />
 
       {/* Hardcover front face */}
-      <div className="relative flex aspect-[3/4.2] flex-col justify-between overflow-hidden rounded-l-sm rounded-r-lg border border-gold/35 bg-navy p-5 text-ivory shadow-[0_24px_48px_-16px_rgba(16,27,45,0.55)] sm:p-6">
+      <div
+        style={{ backgroundColor: product.coverColor }}
+        className="relative flex aspect-[3/4.2] flex-col justify-between overflow-hidden rounded-l-sm rounded-r-lg border border-gold/35 bg-navy p-5 text-ivory shadow-[0_24px_48px_-16px_rgba(16,27,45,0.55)] sm:p-6"
+      >
         {/* Spine crease shadow */}
         <div
           aria-hidden="true"
@@ -86,12 +89,12 @@ export function BookMockup({
         </svg>
 
         {/* Top imprint & edition label */}
-        <div className="relative z-10 flex items-center justify-between gap-2 pl-1.5">
+        <div className="relative z-10 flex items-center justify-between gap-1 pl-1.5">
           <span className="font-display text-[10px] font-semibold tracking-[0.22em] text-gold uppercase">
             {site.name}
           </span>
           {product.isPlaceholder ? (
-            <span className="rounded border border-gold/40 bg-gold/10 px-1.5 py-0.5 text-[9px] font-medium tracking-wider text-gold uppercase">
+            <span className="rounded border border-gold/40 bg-gold/10 px-1.5 py-0.5 text-[9px] font-medium tracking-wider text-ivory uppercase">
               Preview
             </span>
           ) : null}

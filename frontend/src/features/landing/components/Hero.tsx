@@ -2,7 +2,7 @@ import type { RefObject } from 'react'
 import { BookOpen, FileText, Info, UserCheck } from 'lucide-react'
 import { m } from 'motion/react'
 import { landingContent } from '../../../config/landing'
-import { primaryProduct } from '../../../config/product'
+import { useProduct } from '../ProductContext'
 import { Button } from '../../../shared/ui/Button'
 import { Container } from '../../../shared/ui/Container'
 import { PurchaseButton } from '../../../shared/ui/PurchaseButton'
@@ -23,7 +23,7 @@ export function Hero({
   onPurchaseClick,
   onOpenPreview,
 }: HeroProps) {
-  const product = primaryProduct
+  const product = useProduct()
   const formattedPrice = formatMoney(product.price)
 
   return (
@@ -46,7 +46,12 @@ export function Hero({
                 aria-hidden="true"
                 className="h-1.5 w-1.5 shrink-0 rounded-full bg-gold"
               />
-              <span>{product.categoryLabel}</span>
+              <span>
+                <a href="/books" className="underline">
+                  All books
+                </a>{' '}
+                / {product.categoryLabel}
+              </span>
             </m.div>
 
             <m.h1
@@ -56,12 +61,7 @@ export function Hero({
               transition={{ duration: 0.4, ease: EASE_OUT_EXPO }}
               className="text-[clamp(2.25rem,5.2vw,4.25rem)] leading-[1.06] text-navy"
             >
-              <span className="block">
-                {landingContent.hero.headlineLines[0]}
-              </span>{' '}
-              <span className="block">
-                {landingContent.hero.headlineLines[1]}
-              </span>
+              {product.title}
             </m.h1>
 
             <m.div
@@ -71,7 +71,7 @@ export function Hero({
               className="flex max-w-xl flex-col gap-3"
             >
               <p className="font-display text-lg font-semibold text-navy sm:text-xl">
-                {product.title} — {product.subtitle}
+                {product.subtitle}
               </p>
               <p className="text-base leading-relaxed text-ink-muted sm:text-lg">
                 {product.description}

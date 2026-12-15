@@ -2,7 +2,16 @@
 
 Your Next Era Begins Here.
 
-Phase 3 hardens the PrimeEra frontend for responsive layouts, mobile conversion, WCAG 2.2 AA accessibility targets, SEO/social metadata, and production bundle performance. All product copy, sample excerpts, cover artwork, and pricing (`₹199`) remain placeholders until launch assets and backend/checkout phases are implemented. No sales, customer accounts, or payment collection are active.
+## Phase 2.5 — Multi-eBook storefront
+
+PrimeEra is a digital bookstore for readers interested in personal growth, mental wellness and lifestyle. Readers can browse a featured title on the homepage, search the full collection, filter by category and open a dedicated page for each book. Each page includes a chapter outline, sample reader, audience guide and individual price.
+
+The current frontend uses sample books and prices. Buy Now opens a notice for the selected title. Owner uploads, payments and protected downloads are pending. Existing Phase 3 UI and accessibility features remain in place.
+
+- Open `/` for the storefront or `/books` for the collection. Try `/books?q=happy` and `/category/lifestyle`.
+- Share `/books/happy-mind`, `/books/better-lifestyle` or `/books/the-next-era`. Verify the title and price in the purchase notice and open the preview to check the chapters.
+- Maintain the typed product list in `frontend/src/config/product.ts`. Use unique book slugs and stable category slugs. The first featured book appears on the homepage. Search covers title, category, subtitle and description. Only public samples belong in this catalog.
+- Direct links require an SPA fallback. Browser titles change per route. Static social tags remain site-wide until product-specific publishing is available.
 
 ## Technology Stack & Dependencies
 
@@ -34,7 +43,7 @@ VITE_ALLOW_INDEXING=false
 ```
 
 - `VITE_SITE_URL` must be a valid public `https://` URL; `localhost`, `127.0.0.1`, `.local`, and plain `http://` URLs are rejected by `validatePublicSiteUrl` in `frontend/src/shared/utils/seo.ts`.
-- Indexing stays disabled (`noindex, nofollow` and `robots.txt` `Disallow: /`) whenever `VITE_ALLOW_INDEXING` is not `'true'`, `VITE_SITE_URL` is missing/invalid, or `primaryProduct.isPlaceholder` is `true`.
+- Indexing stays disabled (`noindex, nofollow` and `robots.txt` `Disallow: /`) whenever `VITE_ALLOW_INDEXING` is not `'true'`, `VITE_SITE_URL` is missing/invalid, or `hasPlaceholders` is `true`.
 - When `VITE_SITE_URL` is unset, `canonical`, `og:url`, `og:image`, and JSON-LD are omitted rather than emitting localhost URLs.
 
 ## Verification & Testing Commands
@@ -91,3 +100,35 @@ npm run check         # Run format:check, lint, typecheck, test:unit, build, tes
   3. Configure genuine `contactEmail` and `instagramUrl` in `src/config/site.ts`.
   4. Set `VITE_SITE_URL=https://<your-domain>` and `VITE_ALLOW_INDEXING=true` in production build environment variables.
   5. Rebuild (`npm run build`) and verify `dist/index.html`, `dist/robots.txt`, and `dist/sitemap.xml` before enabling live traffic and Phase 8 server 404 rules.
+
+## Phase 4 — Backend development
+
+FastAPI runs on Python 3.12 with SQLAlchemy, psycopg and PostgreSQL 17. The storefront still uses sample data. The database starts empty and only published titles appear in the read-only API. There are no admin, checkout, upload or download routes yet.
+
+From the repository root, install Docker Compose and uv. On a new checkout only, create a private environment file and start the development stack.
+
+```sh
+cd backend
+test -f .env || (umask 077; sed "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 24)/" .env.example > .env)
+uv sync --locked
+docker compose up -d
+docker compose logs -f api
+```
+
+Compose binds PostgreSQL to 127.0.0.1:55432 and the API to 127.0.0.1:8180. Keep the generated password with its database volume. The default PostgreSQL user owns the local database. Use separate restricted credentials for deployment. The API installs pinned uv, syncs the lockfile, migrates and starts Uvicorn with reload. First startup requires package downloads. An optional ignored backend/.cache/wheels directory supplies a local uv wheel for pip on slow connections. Use `docker compose down` to stop the stack while retaining the volumes.
+
+- [Interactive docs](http://127.0.0.1:8180/docs) and [OpenAPI](http://127.0.0.1:8180/openapi.json)
+- GET /health checks process availability. GET /ready queries the product table and returns 503 on database failures.
+- GET /api/v1/products supports category slug, title search via q, limit (1–100) and offset. GET /api/v1/products/{slug} includes ordered chapters. Unknown and unpublished books return 404.
+- Request logs record the route template, status and request ID. Public responses exclude paid object keys. Prices are integer paise. Order amounts are snapshots for future guest checkout.
+- For PyCharm select `backend/.venv/bin/python`. Run these checks from backend against an isolated local development database. Tests use transactions and roll back fixtures.
+
+```sh
+uv run ruff check .
+uv run ruff format --check .
+uv run alembic upgrade head
+uv run alembic check
+uv run pytest -q
+```
+
+When editing models, generate a revision with `uv run alembic revision --autogenerate -m "describe change"`, review both directions and test on a disposable database before applying. Downgrading the initial revision drops the tables and their data.

@@ -3,7 +3,7 @@ import { getProductBySlug, primaryProduct, products } from './product'
 
 describe('product configuration', () => {
   it('defines the placeholder primary product with minor-unit INR pricing', () => {
-    expect(products).toHaveLength(1)
+    expect(products).toHaveLength(3)
     expect(primaryProduct.title).toBe('The Next Era')
     expect(primaryProduct.format).toBe('PDF')
     expect(primaryProduct.language).toBe('English')

@@ -28,6 +28,10 @@ export interface BookPreviewPage {
 }
 
 export interface Product {
+  readonly category: Category
+  readonly coverColor: string
+  readonly featured: boolean
+  readonly readers?: readonly string[]
   readonly id: string
   readonly slug: string
   readonly title: string
@@ -49,4 +53,9 @@ export interface Testimonial {
   readonly quote: string
   readonly authorName: string
   readonly authorRole: string
+}
+
+export interface Category {
+  slug: string
+  name: string
 }

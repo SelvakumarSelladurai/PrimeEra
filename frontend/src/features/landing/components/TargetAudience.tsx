@@ -1,3 +1,4 @@
+import { useProduct } from '../ProductContext'
 import { m } from 'motion/react'
 import { landingContent } from '../../../config/landing'
 import { Container } from '../../../shared/ui/Container'
@@ -5,7 +6,18 @@ import { Icon } from '../../../shared/ui/Icon'
 import { SectionHeading } from '../../../shared/ui/SectionHeading'
 
 export function TargetAudience() {
-  const { eyebrow, heading, description, items } = landingContent.audience
+  const product = useProduct()
+  const { eyebrow, heading } = landingContent.audience
+  const description = product.readers
+    ? product.description
+    : landingContent.audience.description
+  const items =
+    product.readers?.map((title, i) => ({
+      title,
+      id: title,
+      icon: 'compass' as const,
+      description: product.chapters[i].outcome,
+    })) ?? landingContent.audience.items
 
   return (
     <section

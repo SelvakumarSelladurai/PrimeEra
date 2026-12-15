@@ -23,7 +23,7 @@ test.describe('Responsive layout audit across required viewports', () => {
       page,
     }) => {
       await page.setViewportSize({ width: vp.width, height: vp.height })
-      await page.goto('/')
+      await page.goto('/books/the-next-era')
       await page.evaluate(() => document.fonts.ready)
 
       const metrics = await page.evaluate(() => ({
@@ -42,7 +42,7 @@ test.describe('Responsive layout audit across required viewports', () => {
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 720 })
-    await page.goto('/')
+    await page.goto('/books/the-next-era')
     await page.evaluate(() => {
       document.documentElement.style.fontSize = '200%'
     })

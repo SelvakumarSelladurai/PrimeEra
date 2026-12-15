@@ -1,11 +1,11 @@
 import { buildSeoConfig } from '../shared/utils/seo'
 import type { SeoConfig, SeoEnvInput } from '../types/seo'
-import { primaryProduct } from './product'
+import { hasPlaceholders } from './product'
 import { site } from './site'
 
 export function createSeoConfig(
   env: SeoEnvInput,
-  hasPlaceholderContent: boolean = primaryProduct.isPlaceholder,
+  hasPlaceholderContent: boolean = hasPlaceholders,
 ): SeoConfig {
   return buildSeoConfig(env, hasPlaceholderContent, site.name)
 }

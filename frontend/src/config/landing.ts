@@ -62,9 +62,9 @@ export const landingContent: LandingContent = {
   },
   chapters: {
     eyebrow: "What's Inside",
-    heading: 'Six deliberate chapters from clarity to consistency.',
+    heading: 'Six chapters to explore.',
     description:
-      'Explore the planned editorial structure of The Next Era—moving step by step from self-audit to durable daily execution.',
+      'Explore the exercises and takeaways in each chapter of this sample edition.',
     placeholderNotice:
       'Placeholder chapter outline for preview purposes; final titles and summaries may be refined before release.',
   },
@@ -144,7 +144,7 @@ export const landingContent: LandingContent = {
         id: 'format',
         question: 'What format is the e-book available in?',
         answer:
-          'The Next Era is planned for release as a single, portable PDF edition in English, formatted for comfortable reading across screens.',
+          'Each book is planned for release as a single, portable PDF edition in English, formatted for comfortable reading across screens.',
       },
       {
         id: 'delivery',

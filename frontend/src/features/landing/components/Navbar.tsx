@@ -76,7 +76,7 @@ export function Navbar({ onPurchaseClick, onMenuOpenChange }: NavbarProps) {
         <Container>
           <div className="flex h-18 items-center justify-between gap-4">
             <a
-              href="#top"
+              href="/"
               aria-label="PrimeEra home"
               className="inline-flex min-h-11 items-center rounded-md focus-visible:outline-offset-4"
             >
