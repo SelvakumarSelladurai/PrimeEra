@@ -1,15 +1,29 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from fastapi import HTTPException
-from sqlalchemy import asc, desc, func, or_, select
+from sqlalchemy import asc, desc, func, or_, select, update
 from sqlalchemy.orm import Session
 
-from ..core.security import SLUG_REGEX, slugify_text
-from ..models import AdminAuditLog, AdminUser, Category, Chapter, Product, ProductFile
+from ..core.config import Settings
+from ..core.security import SLUG_REGEX, generate_token, hash_token, slugify_text
+from ..models import (
+    AdminAuditLog,
+    AdminUser,
+    Category,
+    Chapter,
+    DownloadLog,
+    DownloadToken,
+    Order,
+    Payment,
+    Product,
+    ProductFile,
+)
 from .audit import record_audit_log
 from .schemas import (
     ActivityListResponse,
+    AdminOrderListResponse,
+    AdminOrderOut,
     AuditLogOut,
     CategoryCreate,
     CategoryOut,
@@ -24,6 +38,7 @@ from .schemas import (
     ProductListResponse,
     ProductSummaryOut,
     ProductUpdate,
+    ReissueDownloadOut,
     TargetAudienceItemIn,
 )
 
@@ -717,6 +732,17 @@ def get_dashboard(db: Session) -> DashboardResponse:
         or 0
     )
     total_categories = int(db.scalar(select(func.count(Category.id))) or 0)
+    paid_orders_count = int(
+        db.scalar(select(func.count(Order.id)).where(Order.status == "paid")) or 0
+    )
+    paid_revenue_minor = int(
+        db.scalar(
+            select(func.coalesce(func.sum(Order.amount_minor), 0)).where(
+                Order.status == "paid"
+            )
+        )
+        or 0
+    )
 
     recently_updated = list_products(
         db, sort_by="updated_at", sort_dir="desc", limit=5, offset=0
@@ -747,8 +773,166 @@ def get_dashboard(db: Session) -> DashboardResponse:
             archived_books=archived_books,
             featured_books=featured_books,
             total_categories=total_categories,
+            paid_orders_count=paid_orders_count,
+            paid_revenue_minor=paid_revenue_minor,
         ),
         recently_updated=recently_updated,
         recently_published=recently_published,
         recent_activity=recent_activity,
+    )
+
+
+def list_orders(
+    db: Session,
+    *,
+    q: str | None = None,
+    status: str | None = None,
+    limit: int = 20,
+    offset: int = 0,
+) -> AdminOrderListResponse:
+    stmt = select(Order, Product.title, Product.slug).join(
+        Product, Order.product_id == Product.id
+    )
+    count_stmt = select(func.count(Order.id)).join(
+        Product, Order.product_id == Product.id
+    )
+
+    filters = []
+    if q and q.strip():
+        term = f"%{q.strip()}%"
+        filters.append(
+            or_(
+                Order.email.ilike(term),
+                Order.full_name.ilike(term),
+                Order.gateway_order_id.ilike(term),
+                Product.title.ilike(term),
+            )
+        )
+    if status is not None:
+        filters.append(Order.status == status)
+
+    for f in filters:
+        stmt = stmt.where(f)
+        count_stmt = count_stmt.where(f)
+
+    total = int(db.scalar(count_stmt) or 0)
+    rows = db.execute(
+        stmt.order_by(Order.created_at.desc(), Order.id.asc())
+        .limit(limit)
+        .offset(offset)
+    ).all()
+
+    order_ids = [order.id for order, _, _ in rows]
+    payment_map: dict[UUID, str] = {}
+    download_count_map: dict[UUID, int] = {}
+    token_expiry_map: dict[UUID, datetime] = {}
+
+    if order_ids:
+        payment_rows = db.execute(
+            select(Payment.order_id, Payment.gateway_payment_id, Payment.status)
+            .where(Payment.order_id.in_(order_ids))
+            .order_by(Payment.created_at.desc())
+        ).all()
+        for oid, gp_id, p_status in payment_rows:
+            if p_status == "captured" or oid not in payment_map:
+                payment_map[oid] = gp_id
+
+        dl_rows = db.execute(
+            select(DownloadToken.order_id, func.count(DownloadLog.id))
+            .join(DownloadLog, DownloadLog.token_id == DownloadToken.id)
+            .where(
+                DownloadToken.order_id.in_(order_ids),
+                DownloadLog.allowed.is_(True),
+            )
+            .group_by(DownloadToken.order_id)
+        ).all()
+        download_count_map = {oid: int(cnt) for oid, cnt in dl_rows}
+
+        now = datetime.now(UTC)
+        tok_rows = db.execute(
+            select(DownloadToken.order_id, func.max(DownloadToken.expires_at))
+            .where(
+                DownloadToken.order_id.in_(order_ids),
+                DownloadToken.revoked_at.is_(None),
+                DownloadToken.expires_at > now,
+            )
+            .group_by(DownloadToken.order_id)
+        ).all()
+        token_expiry_map = {oid: exp for oid, exp in tok_rows if exp is not None}
+
+    items = [
+        AdminOrderOut(
+            id=order.id,
+            product_id=order.product_id,
+            product_title=product_title,
+            product_slug=product_slug,
+            full_name=order.full_name,
+            email=order.email,
+            amount_minor=order.amount_minor,
+            currency=order.currency,
+            status=order.status,
+            gateway_order_id=order.gateway_order_id,
+            gateway_payment_id=payment_map.get(order.id),
+            downloads_used=download_count_map.get(order.id, 0),
+            active_token_expires_at=token_expiry_map.get(order.id),
+            created_at=order.created_at,
+            updated_at=order.updated_at,
+        )
+        for order, product_title, product_slug in rows
+    ]
+    return AdminOrderListResponse(items=items, total=total, limit=limit, offset=offset)
+
+
+def reissue_order_download(
+    db: Session,
+    *,
+    settings: Settings,
+    order_id: UUID,
+    admin_user_id: UUID,
+) -> ReissueDownloadOut:
+    order = db.scalar(select(Order).where(Order.id == order_id).with_for_update())
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found")
+    if order.status != "paid":
+        raise HTTPException(
+            status_code=409,
+            detail="Download links can only be reissued for paid orders",
+        )
+
+    now = datetime.now(UTC)
+    db.execute(
+        update(DownloadToken)
+        .where(
+            DownloadToken.order_id == order.id,
+            DownloadToken.revoked_at.is_(None),
+        )
+        .values(revoked_at=now)
+    )
+
+    raw_token = generate_token()
+    expires_at = now + timedelta(hours=settings.download_token_ttl_hours)
+    db.add(
+        DownloadToken(
+            order_id=order.id,
+            token_hash=hash_token(raw_token),
+            expires_at=expires_at,
+        )
+    )
+    record_audit_log(
+        db,
+        admin_user_id=admin_user_id,
+        action="order.download_reissued",
+        entity_type="order",
+        entity_id=str(order.id),
+        summary=f"Reissued PDF download link for {order.email}",
+    )
+    db.commit()
+
+    return ReissueDownloadOut(
+        order_id=order.id,
+        download_token=raw_token,
+        download_page_url=f"/downloads/{raw_token}",
+        download_file_url=f"/api/v1/downloads/{raw_token}/file",
+        expires_at=expires_at,
+        max_downloads=settings.download_max_attempts,
     )

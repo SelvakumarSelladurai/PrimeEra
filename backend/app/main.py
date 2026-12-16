@@ -16,11 +16,12 @@ from .admin.router import router as admin_router
 from .auth.router import router as auth_router
 from .catalog import DB
 from .catalog import router as catalog_router
+from .checkout.router import router as checkout_router
 from .core.config import get_settings
 
 settings = get_settings()
 
-app = FastAPI(title="PrimeEra API", version="0.2.0")
+app = FastAPI(title="PrimeEra API", version="0.3.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_allowed_origins,
@@ -31,6 +32,7 @@ app.add_middleware(
 app.include_router(catalog_router)
 app.include_router(auth_router)
 app.include_router(admin_router)
+app.include_router(checkout_router)
 logger = logging.getLogger("uvicorn.error")
 
 

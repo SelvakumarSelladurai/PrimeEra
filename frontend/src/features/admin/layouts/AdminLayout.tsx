@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  Receipt,
   Settings,
   X,
 } from 'lucide-react'
@@ -26,6 +27,7 @@ const NAV_ITEMS = [
     icon: FolderTree,
     end: false,
   },
+  { to: '/admin/orders', label: 'Orders', icon: Receipt, end: false },
   { to: '/admin/settings', label: 'Settings', icon: Settings, end: false },
 ]
 

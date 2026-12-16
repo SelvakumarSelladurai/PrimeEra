@@ -6,7 +6,9 @@ import {
   ExternalLink,
   FileEdit,
   FolderTree,
+  IndianRupee,
   Plus,
+  Receipt,
   Star,
 } from 'lucide-react'
 import { Link } from 'react-router'
@@ -55,6 +57,19 @@ export function AdminDashboardPage() {
           value: data.summary.featured_books,
           icon: Star,
         },
+        {
+          label: 'Paid Orders',
+          value: data.summary.paid_orders_count ?? 0,
+          icon: Receipt,
+        },
+        {
+          label: 'Revenue',
+          value: formatMinorCurrency(
+            data.summary.paid_revenue_minor ?? 0,
+            'INR',
+          ),
+          icon: IndianRupee,
+        },
       ]
     : []
 
@@ -73,8 +88,8 @@ export function AdminDashboardPage() {
       }
     >
       {dashboardQuery.isLoading ? (
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-          {[1, 2, 3, 4, 5, 6].map((slot) => (
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+          {[1, 2, 3, 4, 5, 6, 7, 8].map((slot) => (
             <div
               key={slot}
               className="h-28 animate-pulse rounded-xl border border-navy/10 bg-surface"
@@ -98,7 +113,7 @@ export function AdminDashboardPage() {
         <div className="flex flex-col gap-8">
           {/* Summary Cards */}
           <section aria-label="Catalog summary">
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
               {summaryCards.map((card) => {
                 const IconComp = card.icon
                 return (

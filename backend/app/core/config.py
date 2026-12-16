@@ -48,12 +48,35 @@ class Settings(BaseSettings):
     max_preview_pdf_size_mb: int = Field(default=20, ge=1, le=100)
     max_paid_pdf_size_mb: int = Field(default=100, ge=1, le=500)
 
+    payment_provider: Literal["auto", "razorpay", "stub"] = "auto"
+    razorpay_key_id: str = ""
+    razorpay_key_secret: SecretStr = SecretStr("")
+    razorpay_webhook_secret: SecretStr = SecretStr("")
+    download_token_ttl_hours: int = Field(default=72, ge=1, le=8760)
+    download_max_attempts: int = Field(default=10, ge=1, le=100)
+    public_base_url: str = "http://127.0.0.1:5180"
+
     @model_validator(mode="after")
     def validate_environment_security(self) -> "Settings":
         if self.app_env == "production" and not self.admin_cookie_secure:
             raise ValueError("ADMIN_COOKIE_SECURE must be true in production")
         if self.admin_cookie_samesite == "none" and not self.admin_cookie_secure:
             raise ValueError("ADMIN_COOKIE_SECURE must be true when SameSite=none")
+        if self.app_env == "production" and self.payment_provider == "stub":
+            raise ValueError("PAYMENT_PROVIDER=stub is forbidden in production")
+        if self.resolved_payment_provider == "razorpay":
+            if not (
+                self.razorpay_key_id.strip()
+                and self.razorpay_key_secret.get_secret_value().strip()
+            ):
+                raise ValueError(
+                    "RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET must be set for razorpay"
+                )
+            if (
+                self.app_env == "production"
+                and not self.razorpay_webhook_secret.get_secret_value().strip()
+            ):
+                raise ValueError("RAZORPAY_WEBHOOK_SECRET must be set in production")
         if self.storage_provider == "r2":
             has_endpoint = bool(
                 self.r2_endpoint_url.strip() or self.r2_account_id.strip()
@@ -68,6 +91,22 @@ class Settings(BaseSettings):
                     "R2 credentials and bucket must be set when STORAGE_PROVIDER=r2"
                 )
         return self
+
+    @property
+    def resolved_payment_provider(self) -> Literal["razorpay", "stub"]:
+        if self.payment_provider == "razorpay":
+            return "razorpay"
+        if self.payment_provider == "stub":
+            return "stub"
+        has_razorpay_keys = bool(
+            self.razorpay_key_id.strip()
+            and self.razorpay_key_secret.get_secret_value().strip()
+        )
+        if has_razorpay_keys:
+            return "razorpay"
+        if self.app_env == "production":
+            raise ValueError("Razorpay credentials must be configured in production")
+        return "stub"
 
     @property
     def resolved_r2_endpoint(self) -> str:

@@ -14,6 +14,7 @@ from ..storage.service import (
 from . import service
 from .schemas import (
     ActivityListResponse,
+    AdminOrderListResponse,
     CategoryCreate,
     CategoryOut,
     CategoryUpdate,
@@ -23,6 +24,7 @@ from .schemas import (
     ProductFileMetaOut,
     ProductListResponse,
     ProductUpdate,
+    ReissueDownloadOut,
 )
 
 router = APIRouter(prefix="/api/v1/admin", tags=["Admin"])
@@ -266,4 +268,31 @@ def get_admin_preview_pdf(
             "Content-Disposition": 'inline; filename="preview.pdf"',
             "Cache-Control": "no-store",
         },
+    )
+
+
+@router.get("/orders")
+def list_orders(
+    db: DB,
+    _ctx: CurrentAdmin,
+    q: Annotated[str | None, Query(max_length=120)] = None,
+    status: Literal["pending", "paid", "failed", "refunded", "cancelled"] | None = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> AdminOrderListResponse:
+    return service.list_orders(db, q=q, status=status, limit=limit, offset=offset)
+
+
+@router.post("/orders/{order_id}/reissue-download")
+def reissue_order_download(
+    order_id: UUID,
+    db: DB,
+    settings: AppSettings,
+    ctx: VerifiedAdmin,
+) -> ReissueDownloadOut:
+    return service.reissue_order_download(
+        db,
+        settings=settings,
+        order_id=order_id,
+        admin_user_id=ctx.user.id,
     )

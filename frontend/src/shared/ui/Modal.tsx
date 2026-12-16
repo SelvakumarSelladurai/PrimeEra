@@ -54,7 +54,7 @@ export function Modal({
 
     const focusTimer = window.requestAnimationFrame(() => {
       const panel = panelRef.current
-      if (!panel) return
+      if (!panel || panel.contains(document.activeElement)) return
       const focusables = panel.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
       if (focusables.length > 0) {
         focusables[0].focus()

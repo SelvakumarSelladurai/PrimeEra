@@ -16,9 +16,9 @@ import { TargetAudience } from './components/TargetAudience'
 import { Testimonials } from './components/Testimonials'
 import { ProductContext } from './ProductContext'
 
-const LazyPurchaseNoticeModal = lazy(() =>
-  import('./components/PurchaseNoticeModal').then((mod) => ({
-    default: mod.PurchaseNoticeModal,
+const LazyCheckoutModal = lazy(() =>
+  import('../checkout/components/CheckoutModal').then((mod) => ({
+    default: mod.CheckoutModal,
   })),
 )
 
@@ -139,8 +139,9 @@ export function LandingPage({
 
       {hasOpenedPurchase || purchasePreviewProduct ? (
         <Suspense fallback={null}>
-          <LazyPurchaseNoticeModal
+          <LazyCheckoutModal
             product={purchasePreviewProduct}
+            isAdminPreview={isAdminPreview}
             onClose={() => setPurchasePreviewProduct(null)}
           />
         </Suspense>

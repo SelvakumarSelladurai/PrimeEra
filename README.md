@@ -201,3 +201,29 @@ uv run python -m app.cli reset-admin-password --email owner@example.com
 5. Inspect `/admin/products/:id/preview` privately, then publish once all **Publishing Requirements** pass.
 6. Share `/books/:slug` on social media, update prices or replace files safely, or unpublish/archive without deleting historical records.
 
+## Phase 6 — Guest Checkout, Razorpay Payments & Protected PDF Delivery
+
+Phase 6 replaces the preview purchase notice with single-book guest checkout (`CheckoutModal`), server-authoritative order creation, Razorpay checkout + webhook signature verification, protected expiring PDF download links (`/downloads/:token`), and an owner orders console (`/admin/orders`). Email receipt delivery (Phase 7) and production server hardening (Phase 8) remain pending.
+
+### Payment & Download Environment Variables (`backend/.env`)
+
+```env
+PAYMENT_PROVIDER=auto
+RAZORPAY_KEY_ID=
+RAZORPAY_KEY_SECRET=
+RAZORPAY_WEBHOOK_SECRET=
+DOWNLOAD_TOKEN_TTL_HOURS=72
+DOWNLOAD_MAX_ATTEMPTS=10
+PUBLIC_BASE_URL=http://127.0.0.1:5180
+```
+
+- **`PAYMENT_PROVIDER=auto`** (default): uses **Razorpay** when `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` are configured, and falls back to a local **test stub mode** in non-production environments (`APP_ENV != production`) so checkout and protected PDF delivery can be tested end-to-end without live gateway keys. `stub` mode is rejected when `APP_ENV=production`.
+- **Checkout & Webhook Endpoints**:
+  - `POST /api/v1/checkout/orders` — creates a `pending` order using the book's authoritative DB `price_minor` (`INR`) and verifies `paid_pdf` availability.
+  - `POST /api/v1/checkout/verify` — verifies Razorpay HMAC-SHA256 `order_id|payment_id` signature, captures the payment (`uq_captured_per_order`), marks the order `paid`, and issues a SHA-256-hashed `DownloadToken`.
+  - `POST /api/v1/checkout/orders/{order_id}/simulate` — enabled only in local `stub` mode (`403` in Razorpay or production mode).
+  - `POST /api/v1/webhooks/razorpay` — verifies `X-Razorpay-Signature`, deduplicates via `webhook_events`, handles `payment.captured`, `order.paid`, `payment.failed`, and `refund.processed` (which marks the order `refunded` and revokes active download tokens).
+  - `GET /api/v1/downloads/{token}` & `GET /api/v1/downloads/{token}/file` — validates expiry, revocation, order status, and `DOWNLOAD_MAX_ATTEMPTS`, logs attempts to `download_logs`, and streams the private PDF with `Cache-Control: no-store`.
+- **Admin Orders (`/admin/orders`)**: Lists guest orders with search/status filtering, payment references, download usage counts, and a CSRF-protected **Reissue Link** action (`POST /api/v1/admin/orders/{order_id}/reissue-download`) that revokes prior tokens and logs to `admin_audit_logs`.
+
+
