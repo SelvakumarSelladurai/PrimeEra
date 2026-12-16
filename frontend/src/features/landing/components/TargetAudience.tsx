@@ -1,23 +1,47 @@
-import { useProduct } from '../ProductContext'
 import { m } from 'motion/react'
 import { landingContent } from '../../../config/landing'
 import { Container } from '../../../shared/ui/Container'
 import { Icon } from '../../../shared/ui/Icon'
 import { SectionHeading } from '../../../shared/ui/SectionHeading'
+import { useProduct } from '../ProductContext'
 
 export function TargetAudience() {
   const product = useProduct()
   const { eyebrow, heading } = landingContent.audience
-  const description = product.readers
-    ? product.description
-    : landingContent.audience.description
+
+  const explicitItems =
+    product.targetAudience && product.targetAudience.length > 0
+      ? product.targetAudience.map((item) => ({
+          id: `${item.title}-${item.description}`,
+          title: item.title,
+          description: item.description,
+          icon: item.icon ?? ('compass' as const),
+        }))
+      : null
+
+  const readerItems =
+    !explicitItems && product.readers && product.readers.length > 0
+      ? product.readers.map((title, i) => ({
+          title,
+          id: title,
+          icon: 'compass' as const,
+          description: product.chapters[i]?.outcome ?? '',
+        }))
+      : null
+
   const items =
-    product.readers?.map((title, i) => ({
-      title,
-      id: title,
-      icon: 'compass' as const,
-      description: product.chapters[i].outcome,
-    })) ?? landingContent.audience.items
+    explicitItems ??
+    readerItems ??
+    (product.isPlaceholder ? landingContent.audience.items : [])
+
+  if (items.length === 0) {
+    return null
+  }
+
+  const description =
+    explicitItems || readerItems
+      ? product.shortDescription || product.description
+      : landingContent.audience.description
 
   return (
     <section
@@ -66,9 +90,11 @@ export function TargetAudience() {
                   <h3 className="text-base text-navy sm:text-lg">
                     {item.title}
                   </h3>
-                  <p className="text-sm leading-relaxed text-ink-muted">
-                    {item.description}
-                  </p>
+                  {item.description ? (
+                    <p className="text-sm leading-relaxed text-ink-muted">
+                      {item.description}
+                    </p>
+                  ) : null}
                 </div>
               </m.li>
             ))}

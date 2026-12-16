@@ -1,5 +1,6 @@
 import type { RefObject } from 'react'
 import { Mail } from 'lucide-react'
+import { Link } from 'react-router'
 import { landingContent } from '../../../config/landing'
 import { site } from '../../../config/site'
 import { Container } from '../../../shared/ui/Container'
@@ -152,8 +153,13 @@ export function Footer({ footerRef, storefront }: FooterProps) {
             © {currentYear} {site.name}. All rights reserved.
           </p>
           <p>
-            Phase 3 preview — placeholder edition details; checkout not yet
-            active.
+            <Link
+              to="/admin/login"
+              className="underline underline-offset-4 hover:text-gold"
+            >
+              Owner sign in
+            </Link>
+            {' · '}Checkout opens in a future release.
           </p>
         </div>
       </Container>

@@ -1,5 +1,6 @@
-import { ProductContext } from './ProductContext'
 import { lazy, Suspense, useRef, useState } from 'react'
+import { ArrowLeft, Eye } from 'lucide-react'
+import { Link } from 'react-router'
 import type { Product } from '../../types/product'
 import { Benefits } from './components/Benefits'
 import { BookPreview } from './components/BookPreview'
@@ -13,6 +14,7 @@ import { Pricing } from './components/Pricing'
 import { StickyPurchaseBar } from './components/StickyPurchaseBar'
 import { TargetAudience } from './components/TargetAudience'
 import { Testimonials } from './components/Testimonials'
+import { ProductContext } from './ProductContext'
 
 const LazyPurchaseNoticeModal = lazy(() =>
   import('./components/PurchaseNoticeModal').then((mod) => ({
@@ -20,7 +22,17 @@ const LazyPurchaseNoticeModal = lazy(() =>
   })),
 )
 
-export function LandingPage({ product }: { product: Product }) {
+interface LandingPageProps {
+  product: Product
+  isAdminPreview?: boolean
+  adminProductId?: string
+}
+
+export function LandingPage({
+  product,
+  isAdminPreview = false,
+  adminProductId,
+}: LandingPageProps) {
   const [isPreviewOpen, setIsPreviewOpen] = useState(false)
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [hasOpenedPurchase, setHasOpenedPurchase] = useState(false)
@@ -33,10 +45,16 @@ export function LandingPage({ product }: { product: Product }) {
   const footerRef = useRef<HTMLElement>(null)
 
   const isAnyModalOpen = isPreviewOpen || purchasePreviewProduct !== null
+  const hasChapters = product.chapters.length > 0
+  const hasPreview = Boolean(
+    product.previewPdfUrl ||
+    product.hasPreview ||
+    product.previewPages.length > 0,
+  )
 
-  function handlePurchaseClick(product: Product) {
+  function handlePurchaseClick(selectedProduct: Product) {
     setHasOpenedPurchase(true)
-    setPurchasePreviewProduct(product)
+    setPurchasePreviewProduct(selectedProduct)
   }
 
   return (
@@ -49,9 +67,34 @@ export function LandingPage({ product }: { product: Product }) {
           Skip to main content
         </a>
 
+        {isAdminPreview ? (
+          <div className="border-b border-gold/40 bg-navy px-gutter py-2.5 text-xs text-ivory sm:text-sm">
+            <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2 font-medium">
+                <Eye className="h-4 w-4 text-gold" aria-hidden="true" />
+                <span>
+                  Administrator Draft Preview — Not visible on the public
+                  storefront. Purchases are disabled.
+                </span>
+              </div>
+              {adminProductId ? (
+                <Link
+                  to={`/admin/products/${adminProductId}/edit`}
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-gold/50 px-3 py-1 text-xs font-semibold text-gold hover:bg-gold/10"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Return to Editor</span>
+                </Link>
+              ) : null}
+            </div>
+          </div>
+        ) : null}
+
         <Navbar
           onPurchaseClick={handlePurchaseClick}
           onMenuOpenChange={setIsMobileMenuOpen}
+          hasChapters={hasChapters}
+          hasPreview={hasPreview}
         />
 
         <main id="main-content" tabIndex={-1} className="outline-none">
@@ -60,6 +103,7 @@ export function LandingPage({ product }: { product: Product }) {
             heroBuyRef={heroBuyRef}
             onPurchaseClick={handlePurchaseClick}
             onOpenPreview={() => setIsPreviewOpen(true)}
+            hasPreview={hasPreview}
           />
           <Benefits />
           <ChapterOverview />

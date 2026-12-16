@@ -1,5 +1,10 @@
 /// <reference lib="dom" />
 import { expect, test } from '@playwright/test'
+import { installMockCatalogApi } from './helpers/mockCatalog.ts'
+
+test.beforeEach(async ({ page }) => {
+  await installMockCatalogApi(page)
+})
 
 const REQUIRED_VIEWPORTS = [
   { label: 'Small mobile', width: 320, height: 568 },

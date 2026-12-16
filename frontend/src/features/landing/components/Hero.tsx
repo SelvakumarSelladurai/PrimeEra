@@ -1,19 +1,21 @@
 import type { RefObject } from 'react'
 import { BookOpen, FileText, Info, UserCheck } from 'lucide-react'
 import { m } from 'motion/react'
+import { Link } from 'react-router'
 import { landingContent } from '../../../config/landing'
-import { useProduct } from '../ProductContext'
 import { Button } from '../../../shared/ui/Button'
 import { Container } from '../../../shared/ui/Container'
 import { PurchaseButton } from '../../../shared/ui/PurchaseButton'
 import { formatMoney } from '../../../shared/utils/currency'
 import type { Product } from '../../../types/product'
+import { useProduct } from '../ProductContext'
 import { BookMockup } from './BookMockup'
 
 interface HeroProps {
   heroBuyRef?: RefObject<HTMLDivElement | null>
   onPurchaseClick: (product: Product) => void
   onOpenPreview: () => void
+  hasPreview?: boolean
 }
 
 const EASE_OUT_EXPO: [number, number, number, number] = [0.22, 1, 0.36, 1]
@@ -22,6 +24,7 @@ export function Hero({
   heroBuyRef,
   onPurchaseClick,
   onOpenPreview,
+  hasPreview = true,
 }: HeroProps) {
   const product = useProduct()
   const formattedPrice = formatMoney(product.price)
@@ -47,9 +50,9 @@ export function Hero({
                 className="h-1.5 w-1.5 shrink-0 rounded-full bg-gold"
               />
               <span>
-                <a href="/books" className="underline">
+                <Link to="/books" className="underline">
                   All books
-                </a>{' '}
+                </Link>{' '}
                 / {product.categoryLabel}
               </span>
             </m.div>
@@ -70,12 +73,24 @@ export function Hero({
               transition={{ duration: 0.4, delay: 0.05, ease: EASE_OUT_EXPO }}
               className="flex max-w-xl flex-col gap-3"
             >
-              <p className="font-display text-lg font-semibold text-navy sm:text-xl">
-                {product.subtitle}
-              </p>
+              {product.subtitle ? (
+                <p className="font-display text-lg font-semibold text-navy sm:text-xl">
+                  {product.subtitle}
+                </p>
+              ) : null}
               <p className="text-base leading-relaxed text-ink-muted sm:text-lg">
                 {product.description}
               </p>
+              {product.authorName ? (
+                <p className="text-sm font-medium text-navy">
+                  By {product.authorName}
+                  {product.pageCount ? ` · ${product.pageCount} pages` : ''}
+                </p>
+              ) : product.pageCount ? (
+                <p className="text-sm font-medium text-navy">
+                  {product.pageCount} pages
+                </p>
+              ) : null}
             </m.div>
 
             {/* Price & Format Strip */}
@@ -89,9 +104,11 @@ export function Hero({
                 <span className="font-display text-2xl font-bold text-navy sm:text-[1.75rem]">
                   {formattedPrice}
                 </span>
-                <span className="text-xs font-medium tracking-wide text-ink-muted uppercase">
-                  Placeholder price
-                </span>
+                {product.isPlaceholder ? (
+                  <span className="text-xs font-medium tracking-wide text-ink-muted uppercase">
+                    Placeholder price
+                  </span>
+                ) : null}
               </div>
               <span
                 aria-hidden="true"
@@ -123,10 +140,12 @@ export function Hero({
                 size="lg"
                 onPurchaseClick={onPurchaseClick}
               />
-              <Button variant="secondary" size="lg" onClick={onOpenPreview}>
-                <BookOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{landingContent.hero.secondaryCta}</span>
-              </Button>
+              {hasPreview ? (
+                <Button variant="secondary" size="lg" onClick={onOpenPreview}>
+                  <BookOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{landingContent.hero.secondaryCta}</span>
+                </Button>
+              ) : null}
             </m.div>
 
             {/* Honest planned-feature indicator */}
@@ -148,7 +167,8 @@ export function Hero({
           >
             <BookMockup product={product} size="hero" animateFloat />
             <p className="mt-7 text-center text-xs font-medium tracking-[0.12em] text-ink-muted uppercase">
-              {product.editionLabel} · Placeholder Cover
+              {product.editionLabel}
+              {product.isPlaceholder ? ' · Placeholder Cover' : ''}
             </p>
           </m.div>
         </div>

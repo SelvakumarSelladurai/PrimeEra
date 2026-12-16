@@ -5,24 +5,43 @@ from uuid import uuid4
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from starlette.exceptions import HTTPException
 
-from .catalog import DB, router
+from .admin.router import router as admin_router
+from .auth.router import router as auth_router
+from .catalog import DB
+from .catalog import router as catalog_router
+from .core.config import get_settings
 
-app = FastAPI(title="PrimeEra API", version="0.1.0")
-app.include_router(router)
+settings = get_settings()
+
+app = FastAPI(title="PrimeEra API", version="0.2.0")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_allowed_origins,
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Content-Type", "X-CSRF-Token"],
+)
+app.include_router(catalog_router)
+app.include_router(auth_router)
+app.include_router(admin_router)
 logger = logging.getLogger("uvicorn.error")
 
 
 @app.middleware("http")
-async def log_requests(request: Request, call_next):
+async def request_context_and_security_headers(request: Request, call_next):
     request.state.request_id = uuid4().hex
     response = await call_next(request)
     response.headers["X-Request-ID"] = request.state.request_id
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    if request.url.path.startswith("/api/v1/admin"):
+        response.headers["Cache-Control"] = "no-store"
     logger.info(
         json.dumps(
             dict(
@@ -52,6 +71,7 @@ async def http_error(request: Request, exc: HTTPException):
 
 @app.exception_handler(RequestValidationError)
 async def invalid(request: Request, exc: RequestValidationError):
+    del exc
     return error(request, 422, "Invalid request")
 
 

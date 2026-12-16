@@ -132,3 +132,72 @@ uv run pytest -q
 ```
 
 When editing models, generate a revision with `uv run alembic revision --autogenerate -m "describe change"`, review both directions and test on a disposable database before applying. Downgrading the initial revision drops the tables and their data.
+
+## Phase 5 — Secure Admin Dashboard, eBook Publishing & Storage
+
+Phase 5 connects the public React storefront to PostgreSQL via FastAPI and adds an authenticated owner dashboard (`/admin`) for independent eBook creation, file uploads, and publishing without code edits or redeployments. Checkout, Razorpay payments, and customer PDF download delivery belong to Phases 6–7 (`PurchaseNoticeModal` remains active).
+
+### Guides & Architecture Docs
+
+- [Owner Admin Guide](docs/admin-guide.md) — non-technical guide for login, categories, cover/PDF uploads, drafts, publishing, link sharing, and troubleshooting
+- [Storage Configuration (Local & Cloudflare R2)](docs/storage-configuration.md) — private vs public object layout, `.env` settings, and R2 setup instructions
+- [Publishing Workflow](docs/publishing-workflow.md) — `draft` / `published` / `archived` lifecycle rules and safe file replacement
+
+### Backend Installation & Environment Variables
+
+```sh
+cd backend
+uv sync --locked
+```
+
+Configure `backend/.env` based on [backend/.env.example](backend/.env.example):
+
+```env
+APP_ENV=development
+POSTGRES_HOST=127.0.0.1
+POSTGRES_PORT=55432
+ADMIN_SESSION_TTL_MINUTES=480
+ADMIN_COOKIE_SECURE=false
+ADMIN_COOKIE_SAMESITE=lax
+CORS_ALLOWED_ORIGINS=["http://127.0.0.1:5180","http://127.0.0.1:4173"]
+STORAGE_PROVIDER=local
+LOCAL_STORAGE_PATH=./private_storage
+MAX_COVER_SIZE_MB=5
+MAX_PREVIEW_PDF_SIZE_MB=20
+MAX_PAID_PDF_SIZE_MB=100
+```
+
+To use Cloudflare R2 instead of local filesystem storage, set `STORAGE_PROVIDER=r2` along with backend-only `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, and optional `R2_ENDPOINT_URL`. Never put R2 secrets in `frontend/.env`.
+
+### Database Migrations & Administrator CLI
+
+```sh
+cd backend
+uv run alembic upgrade head
+uv run alembic check
+
+# Create the initial owner administrator account (no public signup exists):
+uv run python -m app.cli create-admin
+
+# Or inside the running Docker Compose API container:
+docker compose exec api /opt/primeera/bin/python -m app.cli create-admin
+
+# Reset an administrator password and revoke all existing sessions:
+uv run python -m app.cli reset-admin-password --email owner@example.com
+```
+
+### Local Development URLs
+
+- **Public Storefront**: `http://127.0.0.1:5180/` (proxies `/api/*`, `/health`, and `/ready` to `http://127.0.0.1:8180`)
+- **Admin Login**: `http://127.0.0.1:5180/admin/login`
+- **Admin Dashboard**: `http://127.0.0.1:5180/admin`
+
+### Owner Publishing Summary
+
+1. Sign in at `/admin/login` (Argon2id verification, `HttpOnly` server session cookie, CSRF token protection, rate limiting, and `admin_audit_logs`).
+2. Create active categories under `/admin/categories`.
+3. Create a draft under `/admin/products/new` (auto-slug, rupee-to-paise pricing via `parseRupeesToPaise`, chapters, inclusions, target audience, SEO fields) and click **Save Draft**.
+4. Upload a **Cover Image** (validated with Pillow & converted to WebP), **Complete Paid PDF** (validated unencrypted PDF saved privately), and optional **Free Preview PDF** (validated separately with checksum cross-check against the paid PDF).
+5. Inspect `/admin/products/:id/preview` privately, then publish once all **Publishing Requirements** pass.
+6. Share `/books/:slug` on social media, update prices or replace files safely, or unpublish/archive without deleting historical records.
+

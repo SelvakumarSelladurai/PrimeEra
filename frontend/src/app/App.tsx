@@ -1,58 +1,231 @@
-import { useLayoutEffect } from 'react'
-import { useLocation, useParams, useNavigationType } from 'react-router'
-import { Storefront } from '../features/storefront/Storefront'
-import { categories, getProductBySlug } from '../config/product'
-import { seo } from '../config/seo'
+import { lazy, Suspense, useLayoutEffect, useState } from 'react'
+import {
+  QueryClient,
+  QueryClientProvider,
+  useQuery,
+} from '@tanstack/react-query'
 import { domAnimation, LazyMotion, MotionConfig } from 'motion/react'
-import { Link, Route, Routes } from 'react-router'
+import { RefreshCw } from 'lucide-react'
+import {
+  Link,
+  Route,
+  Routes,
+  useLocation,
+  useNavigationType,
+  useParams,
+} from 'react-router'
+import { seo } from '../config/seo'
+import { ToastProvider } from '../features/admin/components/ToastContext'
 import { LandingPage } from '../features/landing/LandingPage'
+import { Storefront } from '../features/storefront/Storefront'
+import {
+  fetchPublicCategories,
+  fetchPublicProductBySlug,
+} from '../features/storefront/api/catalog'
+import { ApiError } from '../shared/api/http'
+import { Button } from '../shared/ui/Button'
 import { Wordmark } from '../shared/ui/Wordmark'
+
+const AdminLoginPage = lazy(() =>
+  import('../features/admin/auth/AdminLoginPage').then((m) => ({
+    default: m.AdminLoginPage,
+  })),
+)
+const RequireAdmin = lazy(() =>
+  import('../features/admin/auth/RequireAdmin').then((m) => ({
+    default: m.RequireAdmin,
+  })),
+)
+const AdminDashboardPage = lazy(() =>
+  import('../features/admin/dashboard/AdminDashboardPage').then((m) => ({
+    default: m.AdminDashboardPage,
+  })),
+)
+const AdminProductsPage = lazy(() =>
+  import('../features/admin/products/AdminProductsPage').then((m) => ({
+    default: m.AdminProductsPage,
+  })),
+)
+const AdminProductEditorPage = lazy(() =>
+  import('../features/admin/products/AdminProductEditorPage').then((m) => ({
+    default: m.AdminProductEditorPage,
+  })),
+)
+const AdminProductPreviewPage = lazy(() =>
+  import('../features/admin/products/AdminProductPreviewPage').then((m) => ({
+    default: m.AdminProductPreviewPage,
+  })),
+)
+const AdminCategoriesPage = lazy(() =>
+  import('../features/admin/categories/AdminCategoriesPage').then((m) => ({
+    default: m.AdminCategoriesPage,
+  })),
+)
+const AdminSettingsPage = lazy(() =>
+  import('../features/admin/settings/AdminSettingsPage').then((m) => ({
+    default: m.AdminSettingsPage,
+  })),
+)
 
 function NotFoundPage() {
   return (
-    <main
-      id="main-content"
-      tabIndex={-1}
-      className="flex min-h-svh flex-col items-center justify-center gap-8 px-gutter py-16 text-center outline-none"
-    >
-      <Wordmark />
-      <div aria-hidden="true" className="h-0.5 w-16 bg-gold" />
-      <div className="flex flex-col items-center gap-4">
-        <h1 className="text-4xl text-navy">Page not found</h1>
-        <p className="max-w-md text-sm leading-relaxed text-ink-muted">
-          The page you requested could not be found. Return to the PrimeEra
-          landing page.
+    <div className="flex min-h-svh flex-col bg-ivory px-4 py-12 text-navy sm:px-6">
+      <header className="mx-auto flex w-full max-w-2xl items-center justify-between">
+        <Link to="/" className="rounded-md" aria-label="PrimeEra home">
+          <Wordmark tone="light" size="md" />
+        </Link>
+      </header>
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center py-12 text-center"
+      >
+        <p className="font-mono text-xs font-semibold tracking-widest text-navy/75 uppercase">
+          Error 404
+        </p>
+        <h1 className="mt-3 text-3xl text-navy">Page not found</h1>
+        <p className="mt-3 text-base leading-relaxed text-ink-muted">
+          The page you are looking for is unavailable or may have been moved.
         </p>
         <Link
           to="/"
-          className="inline-flex min-h-11 items-center font-medium text-navy underline underline-offset-4 hover:text-navy/80"
+          className="mt-8 inline-flex min-h-11 items-center justify-center rounded-lg bg-navy px-6 py-3 font-display text-sm font-semibold text-ivory transition-colors hover:bg-navy/90"
         >
-          Return home
+          Return to PrimeEra
         </Link>
+      </main>
+    </div>
+  )
+}
+
+function PublicRouteLoader() {
+  return (
+    <div className="flex min-h-svh items-center justify-center bg-ivory p-6">
+      <div className="flex w-full max-w-sm flex-col items-center gap-3 rounded-2xl border border-navy/10 bg-surface p-8 text-center">
+        <div className="h-5 w-36 animate-pulse rounded bg-navy/10" />
+        <p className="text-sm text-ink-muted">Loading PrimeEra…</p>
       </div>
-    </main>
+    </div>
+  )
+}
+
+function PublicRouteError({ onRetry }: { onRetry: () => void }) {
+  return (
+    <div className="flex min-h-svh items-center justify-center bg-ivory p-6">
+      <div className="flex w-full max-w-md flex-col items-center gap-4 rounded-2xl border border-navy/15 bg-surface p-8 text-center">
+        <h1 className="text-2xl text-navy">Unable to load page</h1>
+        <p className="text-sm text-ink-muted">
+          We could not reach the catalog right now. Please try again.
+        </p>
+        <div className="flex flex-wrap justify-center gap-3">
+          <Button variant="primary" size="sm" onClick={onRetry}>
+            <RefreshCw className="h-4 w-4" aria-hidden="true" />
+            Retry
+          </Button>
+          <Link
+            to="/"
+            className="inline-flex min-h-11 items-center rounded-lg border border-navy/25 px-4 py-2 text-sm font-semibold text-navy hover:bg-ivory"
+          >
+            Back to Storefront
+          </Link>
+        </div>
+      </div>
+    </div>
   )
 }
 
 function BookRoute() {
-  const { slug } = useParams()
-  const book = getProductBySlug(slug ?? '')
-  return book ? <LandingPage key={book.id} product={book} /> : <NotFoundPage />
+  const { slug } = useParams<{ slug: string }>()
+  const bookQuery = useQuery({
+    queryKey: ['public-product', slug],
+    queryFn: () => fetchPublicProductBySlug(slug!),
+    enabled: Boolean(slug),
+    retry: (failureCount, error) =>
+      !(error instanceof ApiError && error.status === 404) && failureCount < 1,
+  })
+
+  useLayoutEffect(() => {
+    if (bookQuery.data) {
+      document.title =
+        bookQuery.data.seoTitle || `${bookQuery.data.title} | PrimeEra`
+    }
+  }, [bookQuery.data])
+
+  if (bookQuery.isLoading) {
+    return <PublicRouteLoader />
+  }
+
+  if (bookQuery.isError) {
+    if (bookQuery.error instanceof ApiError && bookQuery.error.status === 404) {
+      return <NotFoundPage />
+    }
+    return <PublicRouteError onRetry={() => void bookQuery.refetch()} />
+  }
+
+  return bookQuery.data ? (
+    <LandingPage key={bookQuery.data.id} product={bookQuery.data} />
+  ) : (
+    <NotFoundPage />
+  )
 }
+
 function CategoryRoute() {
-  const { slug } = useParams()
-  const category = categories.find((item) => item.slug === slug)
+  const { slug } = useParams<{ slug: string }>()
+  const categoriesQuery = useQuery({
+    queryKey: ['public-categories'],
+    queryFn: fetchPublicCategories,
+  })
+
+  if (categoriesQuery.isLoading) {
+    return <PublicRouteLoader />
+  }
+
+  if (categoriesQuery.isError) {
+    return <PublicRouteError onRetry={() => void categoriesQuery.refetch()} />
+  }
+
+  const category = (categoriesQuery.data ?? []).find(
+    (item) => item.slug === slug,
+  )
   return category ? <Storefront category={category} /> : <NotFoundPage />
 }
+
+function AdminRouteSuspense({ children }: { children: React.ReactNode }) {
+  return <Suspense fallback={<PublicRouteLoader />}>{children}</Suspense>
+}
+
 export function App() {
+  const [queryClient] = useState(
+    () =>
+      new QueryClient({
+        defaultOptions: {
+          queries: {
+            staleTime: 30_000,
+            refetchOnWindowFocus: false,
+          },
+        },
+      }),
+  )
+
   const { pathname } = useLocation()
   const navigation = useNavigationType()
+
   useLayoutEffect(() => {
     const main = document.querySelector('main')
+    const heading = main?.querySelector('h1')?.textContent?.trim()
     document.title =
       pathname === '/'
         ? seo.title
-        : main?.querySelector('h1')?.textContent + ' | PrimeEra'
+        : heading
+          ? `${heading} | PrimeEra`
+          : 'PrimeEra'
+
+    const isAdminRoute = pathname.startsWith('/admin')
+    const robotsMeta = document.querySelector('meta[name="robots"]')
+    if (isAdminRoute && robotsMeta) {
+      robotsMeta.setAttribute('content', 'noindex, nofollow')
+    }
+
     if (navigation === 'PUSH') {
       window.scrollTo({ top: 0, behavior: 'instant' })
       main?.focus({ preventScroll: true })
@@ -60,16 +233,95 @@ export function App() {
   }, [pathname, navigation])
 
   return (
-    <LazyMotion features={domAnimation} strict>
-      <MotionConfig reducedMotion="user">
-        <Routes>
-          <Route path="/" element={<Storefront home />} />
-          <Route path="/books" element={<Storefront />} />
-          <Route path="/books/:slug" element={<BookRoute />} />
-          <Route path="/category/:slug" element={<CategoryRoute />} />
-          <Route path="*" element={<NotFoundPage />} />
-        </Routes>
-      </MotionConfig>
-    </LazyMotion>
+    <QueryClientProvider client={queryClient}>
+      <ToastProvider>
+        <LazyMotion features={domAnimation} strict>
+          <MotionConfig reducedMotion="user">
+            <Routes>
+              <Route path="/" element={<Storefront home />} />
+              <Route path="/books" element={<Storefront />} />
+              <Route path="/books/:slug" element={<BookRoute />} />
+              <Route path="/category/:slug" element={<CategoryRoute />} />
+
+              <Route
+                path="/admin/login"
+                element={
+                  <AdminRouteSuspense>
+                    <AdminLoginPage />
+                  </AdminRouteSuspense>
+                }
+              />
+              <Route
+                path="/admin"
+                element={
+                  <AdminRouteSuspense>
+                    <RequireAdmin />
+                  </AdminRouteSuspense>
+                }
+              >
+                <Route
+                  index
+                  element={
+                    <AdminRouteSuspense>
+                      <AdminDashboardPage />
+                    </AdminRouteSuspense>
+                  }
+                />
+                <Route
+                  path="products"
+                  element={
+                    <AdminRouteSuspense>
+                      <AdminProductsPage />
+                    </AdminRouteSuspense>
+                  }
+                />
+                <Route
+                  path="products/new"
+                  element={
+                    <AdminRouteSuspense>
+                      <AdminProductEditorPage />
+                    </AdminRouteSuspense>
+                  }
+                />
+                <Route
+                  path="products/:id/edit"
+                  element={
+                    <AdminRouteSuspense>
+                      <AdminProductEditorPage />
+                    </AdminRouteSuspense>
+                  }
+                />
+                <Route
+                  path="products/:id/preview"
+                  element={
+                    <AdminRouteSuspense>
+                      <AdminProductPreviewPage />
+                    </AdminRouteSuspense>
+                  }
+                />
+                <Route
+                  path="categories"
+                  element={
+                    <AdminRouteSuspense>
+                      <AdminCategoriesPage />
+                    </AdminRouteSuspense>
+                  }
+                />
+                <Route
+                  path="settings"
+                  element={
+                    <AdminRouteSuspense>
+                      <AdminSettingsPage />
+                    </AdminRouteSuspense>
+                  }
+                />
+              </Route>
+
+              <Route path="*" element={<NotFoundPage />} />
+            </Routes>
+          </MotionConfig>
+        </LazyMotion>
+      </ToastProvider>
+    </QueryClientProvider>
   )
 }

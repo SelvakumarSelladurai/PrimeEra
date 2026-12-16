@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { domAnimation, LazyMotion, MotionConfig } from 'motion/react'
+import { MemoryRouter } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 import { Navbar } from './Navbar'
 
@@ -10,14 +11,16 @@ describe('Navbar', () => {
     const onMenuOpenChange = vi.fn()
 
     render(
-      <LazyMotion features={domAnimation}>
-        <MotionConfig reducedMotion="user">
-          <Navbar
-            onPurchaseClick={vi.fn()}
-            onMenuOpenChange={onMenuOpenChange}
-          />
-        </MotionConfig>
-      </LazyMotion>,
+      <MemoryRouter>
+        <LazyMotion features={domAnimation}>
+          <MotionConfig reducedMotion="user">
+            <Navbar
+              onPurchaseClick={vi.fn()}
+              onMenuOpenChange={onMenuOpenChange}
+            />
+          </MotionConfig>
+        </LazyMotion>
+      </MemoryRouter>,
     )
 
     expect(

@@ -1,6 +1,11 @@
 /// <reference lib="dom" />
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
+import { installMockCatalogApi } from './helpers/mockCatalog.ts'
+
+test.beforeEach(async ({ page }) => {
+  await installMockCatalogApi(page)
+})
 
 async function assertNoSeriousViolations(
   page: import('@playwright/test').Page,
@@ -65,10 +70,9 @@ test.describe('Automated WCAG 2.2 AA accessibility scans', () => {
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()
     await expect(dialog).toHaveCSS('opacity', '1')
-    await expect(dialog.getByText('Sample Cover', { exact: true })).toHaveCSS(
-      'opacity',
-      '1',
-    )
+    await expect(dialog.getByRole('status')).toHaveText('Page 1 of 3', {
+      timeout: 10000,
+    })
     await assertNoSeriousViolations(page)
   })
 

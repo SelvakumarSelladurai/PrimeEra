@@ -14,7 +14,7 @@
     "test": "vitest run",
     "test:unit": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "test:browser": "playwright test e2e/routes.e2e.ts e2e/navigation.e2e.ts e2e/responsive.e2e.ts e2e/seo.e2e.ts",
+    "test:browser": "playwright test e2e/routes.e2e.ts e2e/navigation.e2e.ts e2e/responsive.e2e.ts e2e/seo.e2e.ts e2e/admin-workflow.e2e.ts",
     "test:a11y": "playwright test e2e/accessibility.e2e.ts --project=chromium",
     "lighthouse": "node scripts/lighthouse.mjs",
     "seo:generate": "node scripts/generate-seo-assets.mjs",
@@ -24,11 +24,16 @@
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.2",
     "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
+    "@hookform/resolvers": "^7.0.20",
+    "@tanstack/react-query": "^5.108.7",
     "lucide-react": "^1.91.0",
     "motion": "^15.0.2",
+    "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-router": "^7.18.7"
+    "react-hook-form": "^7.93.0",
+    "react-router": "^7.18.7",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.11.1",

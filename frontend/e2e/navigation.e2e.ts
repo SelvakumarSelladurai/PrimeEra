@@ -1,5 +1,10 @@
 /// <reference lib="dom" />
 import { expect, test } from '@playwright/test'
+import { installMockCatalogApi } from './helpers/mockCatalog.ts'
+
+test.beforeEach(async ({ page }) => {
+  await installMockCatalogApi(page)
+})
 
 test.describe('Landing page navigation, modals, and sticky mobile CTA', () => {
   test('renders all sections, hides empty testimonials, loads assets cleanly, and reports zero console errors', async ({
@@ -66,6 +71,9 @@ test.describe('Landing page navigation, modals, and sticky mobile CTA', () => {
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto('/books/the-next-era')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      'The Next Era',
+    )
 
     await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab')
     const skipLink = page.getByRole('link', { name: 'Skip to main content' })
@@ -119,17 +127,18 @@ test.describe('Landing page navigation, modals, and sticky mobile CTA', () => {
 
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()
-    await expect(dialog.getByRole('status')).toHaveText('Page 1 of 5')
+    await expect(dialog.getByRole('status')).toHaveText('Page 1 of 3', {
+      timeout: 10000,
+    })
 
     await dialog.getByRole('button', { name: 'Next' }).click()
-    await expect(dialog.getByRole('status')).toHaveText('Page 2 of 5')
+    await expect(dialog.getByRole('status')).toHaveText('Page 2 of 3')
 
     await page.keyboard.press('ArrowRight')
-    await expect(dialog.getByRole('status')).toHaveText('Page 3 of 5')
-    await expect(dialog).toContainText('01. Understanding Your Current Era')
+    await expect(dialog.getByRole('status')).toHaveText('Page 3 of 3')
 
     await dialog.getByRole('button', { name: 'Previous' }).click()
-    await expect(dialog.getByRole('status')).toHaveText('Page 2 of 5')
+    await expect(dialog.getByRole('status')).toHaveText('Page 2 of 3')
 
     await page.keyboard.press('Escape')
     await expect(dialog).toHaveCount(0)

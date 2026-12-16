@@ -1,10 +1,10 @@
 import { lazy, Suspense, useState } from 'react'
 import { BookOpen } from 'lucide-react'
 import { landingContent } from '../../../config/landing'
-import { useProduct } from '../ProductContext'
 import { Button } from '../../../shared/ui/Button'
 import { Container } from '../../../shared/ui/Container'
 import { SectionHeading } from '../../../shared/ui/SectionHeading'
+import { useProduct } from '../ProductContext'
 import { BookMockup } from './BookMockup'
 
 const LazyBookPreviewModal = lazy(() =>
@@ -22,6 +22,16 @@ interface BookPreviewProps {
 export function BookPreview({ isOpen, onOpen, onClose }: BookPreviewProps) {
   const [hasOpened, setHasOpened] = useState(false)
   const product = useProduct()
+
+  const hasPreviewContent = Boolean(
+    product.previewPdfUrl ||
+    product.hasPreview ||
+    product.previewPages.length > 0,
+  )
+
+  if (!hasPreviewContent) {
+    return null
+  }
 
   function handleOpen() {
     setHasOpened(true)
@@ -50,10 +60,21 @@ export function BookPreview({ isOpen, onOpen, onClose }: BookPreviewProps) {
                   Included in the sample reader
                 </p>
                 <ul className="mt-3 grid grid-cols-1 gap-2 text-sm text-navy sm:grid-cols-2">
-                  <li>• Sample cover presentation</li>
-                  <li>• Full 6-chapter contents list</li>
-                  <li>• Three placeholder sample pages</li>
-                  <li>• Keyboard &amp; mobile reader view</li>
+                  {product.previewPdfUrl ? (
+                    <>
+                      <li>• Authentic sample PDF pages</li>
+                      <li>• Mobile &amp; desktop page viewer</li>
+                      <li>• Keyboard arrow navigation</li>
+                      <li>• Instant in-browser inspection</li>
+                    </>
+                  ) : (
+                    <>
+                      <li>• Sample cover presentation</li>
+                      <li>• Full chapter contents list</li>
+                      <li>• Sample excerpt pages</li>
+                      <li>• Keyboard &amp; mobile reader view</li>
+                    </>
+                  )}
                 </ul>
               </div>
 
@@ -63,7 +84,9 @@ export function BookPreview({ isOpen, onOpen, onClose }: BookPreviewProps) {
                   <span>{landingContent.preview.ctaLabel}</span>
                 </Button>
                 <p className="text-xs leading-relaxed text-ink-muted">
-                  {landingContent.preview.placeholderNotice}
+                  {product.isPlaceholder
+                    ? landingContent.preview.placeholderNotice
+                    : 'Free sample pages only. Complete paid edition is delivered after checkout.'}
                 </p>
               </div>
             </div>
