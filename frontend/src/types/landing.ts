@@ -40,7 +40,7 @@ export interface LegalLinkItem {
   readonly id: string
   readonly label: string
   readonly href: string | null
-  readonly statusLabel: string
+  readonly statusLabel?: string
 }
 
 export interface PurchaseNoticeContent {

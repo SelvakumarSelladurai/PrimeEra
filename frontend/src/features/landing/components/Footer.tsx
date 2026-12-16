@@ -128,12 +128,21 @@ export function Footer({ footerRef, storefront }: FooterProps) {
               {site.legalLinks.map((item) => (
                 <li key={item.id}>
                   {item.href ? (
-                    <a
-                      href={item.href}
-                      className="inline-flex min-h-11 items-center transition-colors hover:text-gold"
-                    >
-                      {item.label}
-                    </a>
+                    item.href.startsWith('/') ? (
+                      <Link
+                        to={item.href}
+                        className="inline-flex min-h-11 items-center transition-colors hover:text-gold"
+                      >
+                        {item.label}
+                      </Link>
+                    ) : (
+                      <a
+                        href={item.href}
+                        className="inline-flex min-h-11 items-center transition-colors hover:text-gold"
+                      >
+                        {item.label}
+                      </a>
+                    )
                   ) : (
                     <span className="text-ivory/85">
                       {item.label}{' '}

@@ -81,6 +81,11 @@ const ResendDownloadPage = lazy(() =>
     default: m.ResendDownloadPage,
   })),
 )
+const LegalPage = lazy(() =>
+  import('../features/legal/LegalPage').then((m) => ({
+    default: m.LegalPage,
+  })),
+)
 
 function NotFoundPage() {
   return (
@@ -215,8 +220,8 @@ export function App() {
       new QueryClient({
         defaultOptions: {
           queries: {
-            staleTime: 30_000,
-            refetchOnWindowFocus: false,
+            staleTime: 15_000,
+            refetchOnWindowFocus: true,
           },
         },
       }),
@@ -273,6 +278,30 @@ export function App() {
                 element={
                   <AdminRouteSuspense>
                     <ResendDownloadPage />
+                  </AdminRouteSuspense>
+                }
+              />
+              <Route
+                path="/privacy"
+                element={
+                  <AdminRouteSuspense>
+                    <LegalPage kind="privacy" />
+                  </AdminRouteSuspense>
+                }
+              />
+              <Route
+                path="/terms"
+                element={
+                  <AdminRouteSuspense>
+                    <LegalPage kind="terms" />
+                  </AdminRouteSuspense>
+                }
+              />
+              <Route
+                path="/refund-policy"
+                element={
+                  <AdminRouteSuspense>
+                    <LegalPage kind="refund" />
                   </AdminRouteSuspense>
                 }
               />

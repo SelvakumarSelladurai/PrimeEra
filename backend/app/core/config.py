@@ -72,6 +72,10 @@ class Settings(BaseSettings):
     email_resend_rate_limit_attempts: int = Field(default=5, ge=1, le=100)
     email_resend_rate_limit_window_seconds: int = Field(default=900, ge=10, le=86400)
 
+    serve_frontend: bool = False
+    frontend_dist_dir: Path = BACKEND_ROOT.parent / "frontend" / "dist"
+    enable_hsts: bool = False
+
     @model_validator(mode="after")
     def validate_environment_security(self) -> "Settings":
         if self.app_env == "production" and not self.admin_cookie_secure:
@@ -82,6 +86,11 @@ class Settings(BaseSettings):
             raise ValueError("PAYMENT_PROVIDER=stub is forbidden in production")
         if self.app_env == "production" and self.email_provider == "console":
             raise ValueError("EMAIL_PROVIDER=console is forbidden in production")
+        if self.app_env == "production" and self.serve_frontend:
+            if not (self.frontend_dist_dir / "index.html").is_file():
+                raise ValueError(
+                    "FRONTEND_DIST_DIR must contain index.html when SERVE_FRONTEND=true"
+                )
         if self.resolved_payment_provider == "razorpay":
             if not (
                 self.razorpay_key_id.strip()
@@ -149,6 +158,10 @@ class Settings(BaseSettings):
                 "RESEND_API_KEY or SMTP_HOST must be configured in production"
             )
         return "console"
+
+    @property
+    def use_hsts(self) -> bool:
+        return self.enable_hsts or self.app_env == "production"
 
     @property
     def resolved_r2_endpoint(self) -> str:

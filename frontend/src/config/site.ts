@@ -5,24 +5,32 @@ function normalizeOptionalString(value: string | undefined): string | null {
   return trimmed ? trimmed : null
 }
 
+function normalizeOptionalHttpsUrl(value: string | undefined): string | null {
+  const trimmed = value?.trim()
+  if (!trimmed) return null
+  try {
+    const parsed = new URL(trimmed)
+    return parsed.protocol === 'https:' ? parsed.toString() : null
+  } catch {
+    return null
+  }
+}
+
 const legalLinks: readonly LegalLinkItem[] = [
   {
     id: 'privacy',
     label: 'Privacy Policy',
-    href: null,
-    statusLabel: 'Pending confirmation',
+    href: '/privacy',
   },
   {
     id: 'terms',
     label: 'Terms & Conditions',
-    href: null,
-    statusLabel: 'Pending confirmation',
+    href: '/terms',
   },
   {
     id: 'refund',
     label: 'Refund Policy',
-    href: null,
-    statusLabel: 'Pending confirmation',
+    href: '/refund-policy',
   },
 ]
 
@@ -31,7 +39,7 @@ export const site = {
   tagline: 'Your Next Era Begins Here.',
   publisherSummary:
     'Independent digital publishing focused on intentional habits, calm focus, and practical self-leadership.',
-  contactEmail: normalizeOptionalString(undefined),
-  instagramUrl: normalizeOptionalString(undefined),
+  contactEmail: normalizeOptionalString(import.meta.env.VITE_CONTACT_EMAIL),
+  instagramUrl: normalizeOptionalHttpsUrl(import.meta.env.VITE_INSTAGRAM_URL),
   legalLinks,
 } as const

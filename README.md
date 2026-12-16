@@ -252,5 +252,15 @@ EMAIL_RETRY_BASE_SECONDS=60
 - **Retry CLI**: Run `uv run python -m app.cli retry-emails` (or `docker compose exec api /opt/primeera/bin/python -m app.cli retry-emails`) to process due pending/failed deliveries with exponential backoff and freshly minted download tokens.
 - **Buyer Self-Service Recovery (`/resend-download`)**: `POST /api/v1/checkout/resend-download` is rate-limited and enumeration-safe, returning an identical `200` confirmation message whether or not an email matches a paid order.
 
+## Phase 8 — Production Server Hardening & Launch Readiness
+
+Phase 8 packages PrimeEra for production with server-level HTTP `404` responses, security headers, container/Nginx configs, and operational legal pages (`/privacy`, `/terms`, `/refund-policy`).
+
+- **Server-Level HTTP 404 & SPA Serving ([backend/app/web.py](backend/app/web.py))**: When `SERVE_FRONTEND=true`, FastAPI serves static assets from `FRONTEND_DIST_DIR`, returns HTTP `200` for known routes, active `/category/<slug>` pages, and published `/books/<slug>` pages, and returns true HTTP `404` responses (with `X-Robots-Tag: noindex, nofollow`) for unknown routes, draft/archived books, and inactive categories.
+- **Security Headers & Production Guards ([backend/app/main.py](backend/app/main.py))**: Enforces `Content-Security-Policy`, `Strict-Transport-Security` (when `APP_ENV=production` or `ENABLE_HSTS=true`), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, and disables `/docs` / `/openapi.json` in production.
+- **Container & Reverse Proxy Deployment**: See [Dockerfile](Dockerfile), [compose.prod.yaml](compose.prod.yaml), [deploy/nginx.conf](deploy/nginx.conf), [deploy/.env.production.example](deploy/.env.production.example), and [Production Deployment Guide](docs/production-deployment.md).
+- **Legal & Contact Config ([frontend/src/config/site.ts](frontend/src/config/site.ts))**: Exposes `/privacy`, `/terms`, and `/refund-policy` routes and env-driven `VITE_CONTACT_EMAIL` / `VITE_INSTAGRAM_URL` without fabricating contact details when unset.
+
+
 
 
