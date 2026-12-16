@@ -2,12 +2,12 @@ import type { RefObject } from 'react'
 import { Check, FileText, UserCheck } from 'lucide-react'
 import { m } from 'motion/react'
 import { landingContent } from '../../../config/landing'
-import { primaryProduct } from '../../../config/product'
 import { Container } from '../../../shared/ui/Container'
 import { PurchaseButton } from '../../../shared/ui/PurchaseButton'
 import { SectionHeading } from '../../../shared/ui/SectionHeading'
 import { formatMoney } from '../../../shared/utils/currency'
 import type { Product } from '../../../types/product'
+import { useProduct } from '../ProductContext'
 import { BookMockup } from './BookMockup'
 
 interface PricingProps {
@@ -16,7 +16,7 @@ interface PricingProps {
 }
 
 export function Pricing({ pricingBuyRef, onPurchaseClick }: PricingProps) {
-  const product = primaryProduct
+  const product = useProduct()
   const formattedPrice = formatMoney(product.price)
 
   return (
@@ -70,29 +70,35 @@ export function Pricing({ pricingBuyRef, onPurchaseClick }: PricingProps) {
                     <p className="font-display text-3xl font-extrabold text-navy sm:text-4xl">
                       {formattedPrice}
                     </p>
-                    <p className="text-xs font-medium text-ink-muted">
-                      Placeholder price
-                    </p>
+                    {product.isPlaceholder ? (
+                      <p className="text-xs font-medium text-ink-muted">
+                        Placeholder price
+                      </p>
+                    ) : null}
                   </div>
                 </div>
 
-                <p className="text-sm leading-relaxed text-ink-muted">
-                  {product.subtitle}
-                </p>
+                {product.subtitle ? (
+                  <p className="text-sm leading-relaxed text-ink-muted">
+                    {product.subtitle}
+                  </p>
+                ) : null}
 
-                <ul className="flex flex-col gap-2.5 pt-1">
-                  {product.inclusions.map((inclusion) => (
-                    <li
-                      key={inclusion}
-                      className="flex items-start gap-2.5 text-sm text-navy"
-                    >
-                      <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-gold/30 text-navy">
-                        <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                      </span>
-                      <span>{inclusion}</span>
-                    </li>
-                  ))}
-                </ul>
+                {product.inclusions.length > 0 ? (
+                  <ul className="flex flex-col gap-2.5 pt-1">
+                    {product.inclusions.map((inclusion) => (
+                      <li
+                        key={inclusion}
+                        className="flex items-start gap-2.5 text-sm text-navy"
+                      >
+                        <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-gold/30 text-navy">
+                          <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                        </span>
+                        <span>{inclusion}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
               </div>
 
               <div

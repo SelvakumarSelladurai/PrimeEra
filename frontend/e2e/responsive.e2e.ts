@@ -1,5 +1,10 @@
 /// <reference lib="dom" />
 import { expect, test } from '@playwright/test'
+import { installMockCatalogApi } from './helpers/mockCatalog.ts'
+
+test.beforeEach(async ({ page }) => {
+  await installMockCatalogApi(page)
+})
 
 const REQUIRED_VIEWPORTS = [
   { label: 'Small mobile', width: 320, height: 568 },
@@ -23,7 +28,7 @@ test.describe('Responsive layout audit across required viewports', () => {
       page,
     }) => {
       await page.setViewportSize({ width: vp.width, height: vp.height })
-      await page.goto('/')
+      await page.goto('/books/the-next-era')
       await page.evaluate(() => document.fonts.ready)
 
       const metrics = await page.evaluate(() => ({
@@ -42,7 +47,7 @@ test.describe('Responsive layout audit across required viewports', () => {
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 720 })
-    await page.goto('/')
+    await page.goto('/books/the-next-era')
     await page.evaluate(() => {
       document.documentElement.style.fontSize = '200%'
     })

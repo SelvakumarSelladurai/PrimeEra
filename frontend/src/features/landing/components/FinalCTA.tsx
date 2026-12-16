@@ -1,7 +1,7 @@
 import type { RefObject } from 'react'
 import { m } from 'motion/react'
 import { landingContent } from '../../../config/landing'
-import { primaryProduct } from '../../../config/product'
+import { useProduct } from '../ProductContext'
 import { Container } from '../../../shared/ui/Container'
 import { PurchaseButton } from '../../../shared/ui/PurchaseButton'
 import { SectionHeading } from '../../../shared/ui/SectionHeading'
@@ -14,7 +14,7 @@ interface FinalCTAProps {
 }
 
 export function FinalCTA({ finalBuyRef, onPurchaseClick }: FinalCTAProps) {
-  const product = primaryProduct
+  const product = useProduct()
   const formattedPrice = formatMoney(product.price)
 
   return (
@@ -44,9 +44,9 @@ export function FinalCTA({ finalBuyRef, onPurchaseClick }: FinalCTAProps) {
             id="final-cta-heading"
             align="center"
             tone="dark"
-            eyebrow={landingContent.finalCta.eyebrow}
+            eyebrow={product.title + ' · Digital Edition'}
             heading={landingContent.finalCta.heading}
-            description={landingContent.finalCta.description}
+            description={product.subtitle}
           />
 
           <div className="flex flex-wrap items-center justify-center gap-3 text-sm text-ivory/90">

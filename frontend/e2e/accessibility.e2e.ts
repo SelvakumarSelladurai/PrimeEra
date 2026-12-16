@@ -1,6 +1,11 @@
 /// <reference lib="dom" />
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
+import { installMockCatalogApi } from './helpers/mockCatalog.ts'
+
+test.beforeEach(async ({ page }) => {
+  await installMockCatalogApi(page)
+})
 
 async function assertNoSeriousViolations(
   page: import('@playwright/test').Page,
@@ -37,14 +42,14 @@ async function revealSettledSections(page: import('@playwright/test').Page) {
 test.describe('Automated WCAG 2.2 AA accessibility scans', () => {
   test('main desktop landing page', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
-    await page.goto('/')
+    await page.goto('/books/the-next-era')
     await revealSettledSections(page)
     await assertNoSeriousViolations(page)
   })
 
   test('mobile landing page and expanded mobile drawer', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
-    await page.goto('/')
+    await page.goto('/books/the-next-era')
     await revealSettledSections(page)
     await assertNoSeriousViolations(page)
 
@@ -57,7 +62,7 @@ test.describe('Automated WCAG 2.2 AA accessibility scans', () => {
 
   test('open BookPreview modal', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
-    await page.goto('/')
+    await page.goto('/books/the-next-era')
     await page
       .locator('#preview')
       .getByRole('button', { name: /Preview eBook/i })
@@ -65,16 +70,15 @@ test.describe('Automated WCAG 2.2 AA accessibility scans', () => {
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()
     await expect(dialog).toHaveCSS('opacity', '1')
-    await expect(dialog.getByText('Sample Cover', { exact: true })).toHaveCSS(
-      'opacity',
-      '1',
-    )
+    await expect(dialog.getByRole('status')).toHaveText('Page 1 of 3', {
+      timeout: 10000,
+    })
     await assertNoSeriousViolations(page)
   })
 
   test('open PurchaseNoticeModal', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
-    await page.goto('/')
+    await page.goto('/books/the-next-era')
     await page
       .locator('#overview')
       .getByRole('button', { name: /Buy Now/i })
@@ -87,7 +91,7 @@ test.describe('Automated WCAG 2.2 AA accessibility scans', () => {
 
   test('expanded FAQ items', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
-    await page.goto('/')
+    await page.goto('/books/the-next-era')
     await page
       .getByRole('button', { name: /How will I receive my e-book/i })
       .click()
@@ -103,4 +107,12 @@ test.describe('Automated WCAG 2.2 AA accessibility scans', () => {
     ).toBeVisible()
     await assertNoSeriousViolations(page)
   })
+})
+
+test('storefront and category results', async ({ page }) => {
+  for (const path of ['/', '/category/lifestyle']) {
+    await page.goto(path)
+    await expect(page.getByRole('searchbox')).toBeVisible()
+    await assertNoSeriousViolations(page)
+  }
 })

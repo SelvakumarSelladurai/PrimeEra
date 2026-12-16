@@ -1,10 +1,15 @@
 import { m } from 'motion/react'
 import { landingContent } from '../../../config/landing'
-import { primaryProduct } from '../../../config/product'
 import { Container } from '../../../shared/ui/Container'
 import { SectionHeading } from '../../../shared/ui/SectionHeading'
+import { useProduct } from '../ProductContext'
 
 export function ChapterOverview() {
+  const product = useProduct()
+  if (product.chapters.length === 0) {
+    return null
+  }
+
   const { eyebrow, heading, description, placeholderNotice } =
     landingContent.chapters
 
@@ -22,15 +27,17 @@ export function ChapterOverview() {
             heading={heading}
             description={description}
           />
-          <p className="max-w-sm rounded-lg border border-navy/12 bg-surface px-4 py-2.5 text-xs leading-relaxed text-ink-muted">
-            {placeholderNotice}
-          </p>
+          {product.isPlaceholder ? (
+            <p className="max-w-sm rounded-lg border border-navy/12 bg-surface px-4 py-2.5 text-xs leading-relaxed text-ink-muted">
+              {placeholderNotice}
+            </p>
+          ) : null}
         </div>
 
         <ol className="mt-10 grid grid-cols-1 gap-5 sm:mt-12 sm:gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {primaryProduct.chapters.map((chapter, index) => (
+          {product.chapters.map((chapter, index) => (
             <m.li
-              key={chapter.number}
+              key={`${chapter.number}-${chapter.title}`}
               initial={{ opacity: 0, y: 16 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.05 }}

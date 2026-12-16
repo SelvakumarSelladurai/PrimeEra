@@ -1,0 +1,42 @@
+name: primeera
+services:
+  db:
+    image: postgres:17-alpine
+    env_file: backend/.env
+    ports: ["127.0.0.1:55432:5432"]
+    volumes: ["data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+  api:
+    image: python:3.12
+    working_dir: /srv
+    volumes:
+      - ./backend:/srv:ro
+      - packages:/opt/primeera
+      - storage:/data/private_storage
+    env_file: backend/.env
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+      LOCAL_STORAGE_PATH: /data/private_storage
+      UV_PROJECT_ENVIRONMENT: /opt/primeera
+    depends_on:
+      db:
+        condition: service_healthy
+    ports: ["127.0.0.1:8180:8000"]
+    command:
+      - sh
+      - -ec
+      - |
+        if [ -d .cache/wheels ]; then export PIP_FIND_LINKS=/srv/.cache/wheels PIP_NO_INDEX=1; fi
+        pip install --disable-pip-version-check uv==0.13.8
+        uv sync --locked --no-dev
+        /opt/primeera/bin/alembic upgrade head
+        exec /opt/primeera/bin/uvicorn app.main:app --host 0.0.0.0 --reload --reload-dir app --no-access-log
+volumes:
+  data:
+  packages:
+  storage:

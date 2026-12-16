@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, m } from 'motion/react'
 import { Menu, X } from 'lucide-react'
+import { Link } from 'react-router'
 import { landingContent } from '../../../config/landing'
 import { Container } from '../../../shared/ui/Container'
 import { PurchaseButton } from '../../../shared/ui/PurchaseButton'
@@ -10,13 +11,26 @@ import type { Product } from '../../../types/product'
 interface NavbarProps {
   onPurchaseClick: (product: Product) => void
   onMenuOpenChange?: (isOpen: boolean) => void
+  hasChapters?: boolean
+  hasPreview?: boolean
 }
 
-export function Navbar({ onPurchaseClick, onMenuOpenChange }: NavbarProps) {
+export function Navbar({
+  onPurchaseClick,
+  onMenuOpenChange,
+  hasChapters = true,
+  hasPreview = true,
+}: NavbarProps) {
   const [isScrolled, setIsScrolled] = useState(false)
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const menuToggleRef = useRef<HTMLButtonElement>(null)
   const sentinelRef = useRef<HTMLDivElement>(null)
+
+  const navLinks = landingContent.navLinks.filter((item) => {
+    if (item.href === '#whats-inside' && !hasChapters) return false
+    if (item.href === '#preview' && !hasPreview) return false
+    return true
+  })
 
   useEffect(() => {
     if (typeof IntersectionObserver === 'undefined') return
@@ -75,19 +89,19 @@ export function Navbar({ onPurchaseClick, onMenuOpenChange }: NavbarProps) {
       >
         <Container>
           <div className="flex h-18 items-center justify-between gap-4">
-            <a
-              href="#top"
+            <Link
+              to="/"
               aria-label="PrimeEra home"
               className="inline-flex min-h-11 items-center rounded-md focus-visible:outline-offset-4"
             >
               <Wordmark size="sm" />
-            </a>
+            </Link>
 
             <nav
               aria-label="Primary navigation"
               className="hidden items-center gap-6 lg:flex"
             >
-              {landingContent.navLinks.map((item) => (
+              {navLinks.map((item) => (
                 <a
                   key={item.href}
                   href={item.href}
@@ -140,7 +154,7 @@ export function Navbar({ onPurchaseClick, onMenuOpenChange }: NavbarProps) {
               className="overflow-hidden border-t border-navy/10 bg-surface lg:hidden"
             >
               <Container className="flex flex-col gap-1 py-4">
-                {landingContent.navLinks.map((item) => (
+                {navLinks.map((item) => (
                   <a
                     key={item.href}
                     href={item.href}

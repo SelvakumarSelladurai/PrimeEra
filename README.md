@@ -2,7 +2,16 @@
 
 Your Next Era Begins Here.
 
-Phase 3 hardens the PrimeEra frontend for responsive layouts, mobile conversion, WCAG 2.2 AA accessibility targets, SEO/social metadata, and production bundle performance. All product copy, sample excerpts, cover artwork, and pricing (`₹199`) remain placeholders until launch assets and backend/checkout phases are implemented. No sales, customer accounts, or payment collection are active.
+## Phase 2.5 — Multi-eBook storefront
+
+PrimeEra is a digital bookstore for readers interested in personal growth, mental wellness and lifestyle. Readers can browse a featured title on the homepage, search the full collection, filter by category and open a dedicated page for each book. Each page includes a chapter outline, sample reader, audience guide and individual price.
+
+The current frontend uses sample books and prices. Buy Now opens a notice for the selected title. Owner uploads, payments and protected downloads are pending. Existing Phase 3 UI and accessibility features remain in place.
+
+- Open `/` for the storefront or `/books` for the collection. Try `/books?q=happy` and `/category/lifestyle`.
+- Share `/books/happy-mind`, `/books/better-lifestyle` or `/books/the-next-era`. Verify the title and price in the purchase notice and open the preview to check the chapters.
+- Maintain the typed product list in `frontend/src/config/product.ts`. Use unique book slugs and stable category slugs. The first featured book appears on the homepage. Search covers title, category, subtitle and description. Only public samples belong in this catalog.
+- Direct links require an SPA fallback. Browser titles change per route. Static social tags remain site-wide until product-specific publishing is available.
 
 ## Technology Stack & Dependencies
 
@@ -34,7 +43,7 @@ VITE_ALLOW_INDEXING=false
 ```
 
 - `VITE_SITE_URL` must be a valid public `https://` URL; `localhost`, `127.0.0.1`, `.local`, and plain `http://` URLs are rejected by `validatePublicSiteUrl` in `frontend/src/shared/utils/seo.ts`.
-- Indexing stays disabled (`noindex, nofollow` and `robots.txt` `Disallow: /`) whenever `VITE_ALLOW_INDEXING` is not `'true'`, `VITE_SITE_URL` is missing/invalid, or `primaryProduct.isPlaceholder` is `true`.
+- Indexing stays disabled (`noindex, nofollow` and `robots.txt` `Disallow: /`) whenever `VITE_ALLOW_INDEXING` is not `'true'`, `VITE_SITE_URL` is missing/invalid, or `hasPlaceholders` is `true`.
 - When `VITE_SITE_URL` is unset, `canonical`, `og:url`, `og:image`, and JSON-LD are omitted rather than emitting localhost URLs.
 
 ## Verification & Testing Commands
@@ -91,3 +100,104 @@ npm run check         # Run format:check, lint, typecheck, test:unit, build, tes
   3. Configure genuine `contactEmail` and `instagramUrl` in `src/config/site.ts`.
   4. Set `VITE_SITE_URL=https://<your-domain>` and `VITE_ALLOW_INDEXING=true` in production build environment variables.
   5. Rebuild (`npm run build`) and verify `dist/index.html`, `dist/robots.txt`, and `dist/sitemap.xml` before enabling live traffic and Phase 8 server 404 rules.
+
+## Phase 4 — Backend development
+
+FastAPI runs on Python 3.12 with SQLAlchemy, psycopg and PostgreSQL 17. The storefront still uses sample data. The database starts empty and only published titles appear in the read-only API. There are no admin, checkout, upload or download routes yet.
+
+From the repository root, install Docker Compose and uv. On a new checkout only, create a private environment file and start the development stack.
+
+```sh
+cd backend
+test -f .env || (umask 077; sed "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 24)/" .env.example > .env)
+uv sync --locked
+docker compose up -d
+docker compose logs -f api
+```
+
+Compose binds PostgreSQL to 127.0.0.1:55432 and the API to 127.0.0.1:8180. Keep the generated password with its database volume. The default PostgreSQL user owns the local database. Use separate restricted credentials for deployment. The API installs pinned uv, syncs the lockfile, migrates and starts Uvicorn with reload. First startup requires package downloads. An optional ignored backend/.cache/wheels directory supplies a local uv wheel for pip on slow connections. Use `docker compose down` to stop the stack while retaining the volumes.
+
+- [Interactive docs](http://127.0.0.1:8180/docs) and [OpenAPI](http://127.0.0.1:8180/openapi.json)
+- GET /health checks process availability. GET /ready queries the product table and returns 503 on database failures.
+- GET /api/v1/products supports category slug, title search via q, limit (1–100) and offset. GET /api/v1/products/{slug} includes ordered chapters. Unknown and unpublished books return 404.
+- Request logs record the route template, status and request ID. Public responses exclude paid object keys. Prices are integer paise. Order amounts are snapshots for future guest checkout.
+- For PyCharm select `backend/.venv/bin/python`. Run these checks from backend against an isolated local development database. Tests use transactions and roll back fixtures.
+
+```sh
+uv run ruff check .
+uv run ruff format --check .
+uv run alembic upgrade head
+uv run alembic check
+uv run pytest -q
+```
+
+When editing models, generate a revision with `uv run alembic revision --autogenerate -m "describe change"`, review both directions and test on a disposable database before applying. Downgrading the initial revision drops the tables and their data.
+
+## Phase 5 — Secure Admin Dashboard, eBook Publishing & Storage
+
+Phase 5 connects the public React storefront to PostgreSQL via FastAPI and adds an authenticated owner dashboard (`/admin`) for independent eBook creation, file uploads, and publishing without code edits or redeployments. Checkout, Razorpay payments, and customer PDF download delivery belong to Phases 6–7 (`PurchaseNoticeModal` remains active).
+
+### Guides & Architecture Docs
+
+- [Owner Admin Guide](docs/admin-guide.md) — non-technical guide for login, categories, cover/PDF uploads, drafts, publishing, link sharing, and troubleshooting
+- [Storage Configuration (Local & Cloudflare R2)](docs/storage-configuration.md) — private vs public object layout, `.env` settings, and R2 setup instructions
+- [Publishing Workflow](docs/publishing-workflow.md) — `draft` / `published` / `archived` lifecycle rules and safe file replacement
+
+### Backend Installation & Environment Variables
+
+```sh
+cd backend
+uv sync --locked
+```
+
+Configure `backend/.env` based on [backend/.env.example](backend/.env.example):
+
+```env
+APP_ENV=development
+POSTGRES_HOST=127.0.0.1
+POSTGRES_PORT=55432
+ADMIN_SESSION_TTL_MINUTES=480
+ADMIN_COOKIE_SECURE=false
+ADMIN_COOKIE_SAMESITE=lax
+CORS_ALLOWED_ORIGINS=["http://127.0.0.1:5180","http://127.0.0.1:4173"]
+STORAGE_PROVIDER=local
+LOCAL_STORAGE_PATH=./private_storage
+MAX_COVER_SIZE_MB=5
+MAX_PREVIEW_PDF_SIZE_MB=20
+MAX_PAID_PDF_SIZE_MB=100
+```
+
+To use Cloudflare R2 instead of local filesystem storage, set `STORAGE_PROVIDER=r2` along with backend-only `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, and optional `R2_ENDPOINT_URL`. Never put R2 secrets in `frontend/.env`.
+
+### Database Migrations & Administrator CLI
+
+```sh
+cd backend
+uv run alembic upgrade head
+uv run alembic check
+
+# Create the initial owner administrator account (no public signup exists):
+uv run python -m app.cli create-admin
+
+# Or inside the running Docker Compose API container:
+docker compose exec api /opt/primeera/bin/python -m app.cli create-admin
+
+# Reset an administrator password and revoke all existing sessions:
+uv run python -m app.cli reset-admin-password --email owner@example.com
+```
+
+### Local Development URLs
+
+- **Public Storefront**: `http://127.0.0.1:5180/` (proxies `/api/*`, `/health`, and `/ready` to `http://127.0.0.1:8180`)
+- **Admin Login**: `http://127.0.0.1:5180/admin/login`
+- **Admin Dashboard**: `http://127.0.0.1:5180/admin`
+
+### Owner Publishing Summary
+
+1. Sign in at `/admin/login` (Argon2id verification, `HttpOnly` server session cookie, CSRF token protection, rate limiting, and `admin_audit_logs`).
+2. Create active categories under `/admin/categories`.
+3. Create a draft under `/admin/products/new` (auto-slug, rupee-to-paise pricing via `parseRupeesToPaise`, chapters, inclusions, target audience, SEO fields) and click **Save Draft**.
+4. Upload a **Cover Image** (validated with Pillow & converted to WebP), **Complete Paid PDF** (validated unencrypted PDF saved privately), and optional **Free Preview PDF** (validated separately with checksum cross-check against the paid PDF).
+5. Inspect `/admin/products/:id/preview` privately, then publish once all **Publishing Requirements** pass.
+6. Share `/books/:slug` on social media, update prices or replace files safely, or unpublish/archive without deleting historical records.
+
