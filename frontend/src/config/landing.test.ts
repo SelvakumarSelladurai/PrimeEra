@@ -7,13 +7,14 @@ describe('landing and site configuration', () => {
     expect(testimonials).toEqual([])
   })
 
-  it('does not publish fabricated contact details, social links, or legal hrefs', () => {
+  it('does not publish fabricated contact details or social links when unset, and links legal routes', () => {
     expect(site.contactEmail).toBeNull()
     expect(site.instagramUrl).toBeNull()
-    for (const link of site.legalLinks) {
-      expect(link.href).toBeNull()
-      expect(link.statusLabel).toBe('Pending confirmation')
-    }
+    expect(site.legalLinks.map((item) => item.href)).toEqual([
+      '/privacy',
+      '/terms',
+      '/refund-policy',
+    ])
   })
 
   it('provides four core benefits and seven FAQ items with pending policy flags', () => {

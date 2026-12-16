@@ -18,10 +18,31 @@ from .catalog import DB
 from .catalog import router as catalog_router
 from .checkout.router import router as checkout_router
 from .core.config import get_settings
+from .web import router as web_router
 
 settings = get_settings()
+is_production = settings.app_env == "production"
 
-app = FastAPI(title="PrimeEra API", version="0.3.0")
+CSP_POLICY = (
+    "default-src 'self'; "
+    "script-src 'self' https://checkout.razorpay.com; "
+    "style-src 'self' 'unsafe-inline'; "
+    "img-src 'self' data: blob:; "
+    "font-src 'self' data:; "
+    "connect-src 'self' https://api.razorpay.com https://lumberjack.razorpay.com; "
+    "frame-src https://api.razorpay.com https://checkout.razorpay.com; "
+    "object-src 'none'; "
+    "base-uri 'self'; "
+    "frame-ancestors 'none'"
+)
+
+app = FastAPI(
+    title="PrimeEra API",
+    version="0.4.0",
+    docs_url=None if is_production else "/docs",
+    redoc_url=None if is_production else "/redoc",
+    openapi_url=None if is_production else "/openapi.json",
+)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_allowed_origins,
@@ -40,10 +61,33 @@ logger = logging.getLogger("uvicorn.error")
 async def request_context_and_security_headers(request: Request, call_next):
     request.state.request_id = uuid4().hex
     response = await call_next(request)
+    active_settings = request.app.dependency_overrides.get(get_settings, get_settings)()
+
     response.headers["X-Request-ID"] = request.state.request_id
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
-    if request.url.path.startswith("/api/v1/admin"):
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault(
+        "Permissions-Policy", "camera=(), microphone=(), geolocation=()"
+    )
+    if active_settings.use_hsts:
+        response.headers.setdefault(
+            "Strict-Transport-Security", "max-age=31536000; includeSubDomains"
+        )
+    content_type = response.headers.get("content-type", "")
+    if content_type.startswith("text/html"):
+        response.headers.setdefault("Content-Security-Policy", CSP_POLICY)
+
+    path = request.url.path
+    if path.startswith("/api/v1/admin") or path.startswith("/admin"):
         response.headers["Cache-Control"] = "no-store"
+    if (
+        path.startswith("/admin")
+        or path.startswith("/downloads")
+        or path == "/resend-download"
+    ):
+        response.headers.setdefault("X-Robots-Tag", "noindex, nofollow")
+
     logger.info(
         json.dumps(
             dict(
@@ -106,3 +150,6 @@ def health() -> Status:
 def ready(db: DB) -> Status:
     db.execute(text("SELECT 1 FROM products LIMIT 0"))
     return Status(status="ready")
+
+
+app.include_router(web_router)

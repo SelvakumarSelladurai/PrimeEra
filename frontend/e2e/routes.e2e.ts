@@ -71,6 +71,14 @@ test('search, filter, clear, browse and recover unknown slugs', async ({
     await page.goto(url)
     await expect(page.locator('h1')).toHaveText('Page not found')
   }
+  for (const [path, heading] of [
+    ['/privacy', 'Privacy Policy'],
+    ['/terms', 'Terms & Conditions'],
+    ['/refund-policy', 'Refund Policy'],
+  ] as const) {
+    await page.goto(path)
+    await expect(page.locator('h1')).toHaveText(heading)
+  }
 })
 test('mobile preview and purchase stay on the selected book', async ({
   page,

@@ -29,6 +29,7 @@ test.describe('Responsive layout audit across required viewports', () => {
     }) => {
       await page.setViewportSize({ width: vp.width, height: vp.height })
       await page.goto('/books/the-next-era')
+      await expect(page.locator('h1')).toBeVisible()
       await page.evaluate(() => document.fonts.ready)
 
       const metrics = await page.evaluate(() => ({
