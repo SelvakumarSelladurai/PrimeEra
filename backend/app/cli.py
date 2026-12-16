@@ -8,8 +8,10 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from .admin.audit import record_audit_log
+from .core.config import get_settings
 from .core.security import hash_password
 from .database import SessionLocal
+from .email import get_email_provider, retry_failed_emails
 from .models import AdminSession, AdminUser
 
 EMAIL_REGEX = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
@@ -122,6 +124,17 @@ def main(argv: list[str] | None = None) -> int:
         help="New password (omit to enter securely via hidden prompt)",
     )
 
+    retry_cmd = subparsers.add_parser(
+        "retry-emails",
+        help="Retry pending or failed purchase receipt and download emails",
+    )
+    retry_cmd.add_argument(
+        "--limit",
+        type=int,
+        default=50,
+        help="Maximum deliveries to process in one batch",
+    )
+
     args = parser.parse_args(argv)
 
     try:
@@ -147,6 +160,19 @@ def main(argv: list[str] | None = None) -> int:
                 )
                 user = reset_admin_password(db, email=email, new_password=password)
                 print(f"Password updated and active sessions revoked for {user.email}")
+            elif args.command == "retry-emails":
+                settings = get_settings()
+                provider = get_email_provider(settings)
+                summary = retry_failed_emails(
+                    db=db,
+                    settings=settings,
+                    provider=provider,
+                    limit=max(1, min(args.limit, 500)),
+                )
+                print(
+                    f"Processed {summary['processed']} email(s): "
+                    f"sent={summary['sent']}, failed={summary['failed']}"
+                )
     except ValueError as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 1

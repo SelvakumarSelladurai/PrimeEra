@@ -9,8 +9,11 @@ from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from ..auth.rate_limit import LoginRateLimiter
 from ..core.config import Settings
 from ..core.security import generate_token, hash_token
+from ..email import deliver_order_email
+from ..email.provider import EmailProvider
 from ..models import (
     Category,
     DownloadLog,
@@ -29,9 +32,13 @@ from .schemas import (
     DownloadInfoOut,
     OrderConfirmationOut,
     OrderProductOut,
+    ResendBuyerDownloadIn,
+    ResendBuyerDownloadOut,
     VerifyPaymentIn,
     WebhookAckOut,
 )
+
+email_resend_rate_limiter = LoginRateLimiter()
 
 
 def _cover_url_for_product(db: Session, product: Product) -> str | None:
@@ -84,7 +91,7 @@ def _capture_payment_locked(
     amount_minor: int,
     currency: str,
     issue_token_for_response: bool,
-) -> tuple[Payment, str | None, DownloadToken | None]:
+) -> tuple[Payment, str | None, DownloadToken | None, bool]:
     if amount_minor != order.amount_minor or currency != order.currency:
         raise HTTPException(
             status_code=400,
@@ -110,7 +117,7 @@ def _capture_payment_locked(
             )
         order.status = "paid"
         if not issue_token_for_response:
-            return existing_captured, None, None
+            return existing_captured, None, None, False
 
         now = datetime.now(UTC)
         used_count = int(
@@ -125,7 +132,7 @@ def _capture_payment_locked(
             or 0
         )
         if used_count > 0:
-            return existing_captured, None, None
+            return existing_captured, None, None, False
 
         db.execute(
             update(DownloadToken)
@@ -136,7 +143,7 @@ def _capture_payment_locked(
             .values(revoked_at=now)
         )
         raw_token, token_row = _issue_download_token(db, settings, order.id)
-        return existing_captured, raw_token, token_row
+        return existing_captured, raw_token, token_row, False
 
     payment = db.scalar(
         select(Payment).where(Payment.gateway_payment_id == gateway_payment_id)
@@ -164,7 +171,7 @@ def _capture_payment_locked(
     db.flush()
 
     raw_token, token_row = _issue_download_token(db, settings, order.id)
-    return payment, raw_token, token_row
+    return payment, raw_token, token_row, True
 
 
 def _build_confirmation_response(
@@ -176,6 +183,7 @@ def _build_confirmation_response(
     gateway_payment_id: str | None,
     raw_token: str | None,
     token_row: DownloadToken | None,
+    email_delivery_status: str | None = None,
 ) -> OrderConfirmationOut:
     return OrderConfirmationOut(
         order_id=order.id,
@@ -194,6 +202,7 @@ def _build_confirmation_response(
         ),
         download_expires_at=token_row.expires_at if token_row else None,
         max_downloads=settings.download_max_attempts if raw_token else None,
+        email_delivery_status=email_delivery_status,  # type: ignore[arg-type]
     )
 
 
@@ -285,6 +294,7 @@ def verify_checkout_payment(
     db: Session,
     settings: Settings,
     gateway: PaymentGateway,
+    email_provider: EmailProvider,
     payload: VerifyPaymentIn,
 ) -> OrderConfirmationOut:
     order = db.scalar(
@@ -305,7 +315,7 @@ def verify_checkout_payment(
             detail="Payment signature verification failed",
         )
 
-    payment, raw_token, token_row = _capture_payment_locked(
+    payment, raw_token, token_row, newly_captured = _capture_payment_locked(
         db=db,
         settings=settings,
         order=order,
@@ -319,6 +329,22 @@ def verify_checkout_payment(
         raise HTTPException(status_code=404, detail="Purchased product not found")
 
     db.commit()
+
+    email_status: str | None = None
+    if newly_captured and raw_token and token_row:
+        delivery = deliver_order_email(
+            db=db,
+            settings=settings,
+            provider=email_provider,
+            order=order,
+            product=product,
+            raw_token=raw_token,
+            expires_at=token_row.expires_at,
+            kind="purchase_receipt",
+            payment_id=payment.gateway_payment_id,
+        )
+        email_status = delivery.status
+
     return _build_confirmation_response(
         db=db,
         settings=settings,
@@ -327,6 +353,7 @@ def verify_checkout_payment(
         gateway_payment_id=payment.gateway_payment_id,
         raw_token=raw_token,
         token_row=token_row,
+        email_delivery_status=email_status,
     )
 
 
@@ -335,6 +362,7 @@ def simulate_stub_payment(
     db: Session,
     settings: Settings,
     gateway: PaymentGateway,
+    email_provider: EmailProvider,
     order_id: UUID,
     outcome: str,
 ) -> OrderConfirmationOut:
@@ -377,7 +405,7 @@ def simulate_stub_payment(
             token_row=None,
         )
 
-    payment, raw_token, token_row = _capture_payment_locked(
+    payment, raw_token, token_row, newly_captured = _capture_payment_locked(
         db=db,
         settings=settings,
         order=order,
@@ -387,6 +415,22 @@ def simulate_stub_payment(
         issue_token_for_response=True,
     )
     db.commit()
+
+    email_status: str | None = None
+    if newly_captured and raw_token and token_row:
+        delivery = deliver_order_email(
+            db=db,
+            settings=settings,
+            provider=email_provider,
+            order=order,
+            product=product,
+            raw_token=raw_token,
+            expires_at=token_row.expires_at,
+            kind="purchase_receipt",
+            payment_id=payment.gateway_payment_id,
+        )
+        email_status = delivery.status
+
     return _build_confirmation_response(
         db=db,
         settings=settings,
@@ -395,6 +439,7 @@ def simulate_stub_payment(
         gateway_payment_id=payment.gateway_payment_id,
         raw_token=raw_token,
         token_row=token_row,
+        email_delivery_status=email_status,
     )
 
 
@@ -439,6 +484,7 @@ def process_razorpay_webhook(
     db: Session,
     settings: Settings,
     gateway: PaymentGateway,
+    email_provider: EmailProvider,
     raw_body: bytes,
     signature: str,
     header_event_id: str | None,
@@ -478,6 +524,7 @@ def process_razorpay_webhook(
 
     now = datetime.now(UTC)
     handled = False
+    pending_email: tuple[Order, Product, str, DownloadToken, str] | None = None
 
     if event_type in ("payment.captured", "order.paid") and gateway_order_id:
         order = db.scalar(
@@ -486,17 +533,27 @@ def process_razorpay_webhook(
             .with_for_update()
         )
         if order and gateway_payment_id:
-            _capture_payment_locked(
+            payment, raw_token, token_row, newly_captured = _capture_payment_locked(
                 db=db,
                 settings=settings,
                 order=order,
                 gateway_payment_id=gateway_payment_id,
-                amount_minor=amount_minor
-                if amount_minor is not None
-                else order.amount_minor,
+                amount_minor=(
+                    amount_minor if amount_minor is not None else order.amount_minor
+                ),
                 currency=currency or order.currency,
                 issue_token_for_response=False,
             )
+            if newly_captured and raw_token and token_row:
+                product = db.get(Product, order.product_id)
+                if product:
+                    pending_email = (
+                        order,
+                        product,
+                        raw_token,
+                        token_row,
+                        payment.gateway_payment_id,
+                    )
             handled = True
     elif event_type == "payment.failed" and gateway_order_id:
         order = db.scalar(
@@ -561,6 +618,21 @@ def process_razorpay_webhook(
 
     existing_event.processed_at = now
     db.commit()
+
+    if pending_email is not None:
+        p_order, p_product, p_token, p_token_row, p_payment_id = pending_email
+        deliver_order_email(
+            db=db,
+            settings=settings,
+            provider=email_provider,
+            order=p_order,
+            product=p_product,
+            raw_token=p_token,
+            expires_at=p_token_row.expires_at,
+            kind="purchase_receipt",
+            payment_id=p_payment_id,
+        )
+
     return WebhookAckOut(status="processed" if handled else "ignored")
 
 
@@ -662,3 +734,84 @@ def serve_download_file(
     db.add(DownloadLog(token_id=token_row.id, allowed=True))
     db.commit()
     return data, f"{product.slug}.pdf"
+
+
+def resend_buyer_download_email(
+    *,
+    db: Session,
+    settings: Settings,
+    email_provider: EmailProvider,
+    payload: ResendBuyerDownloadIn,
+    client_ip: str,
+) -> ResendBuyerDownloadOut:
+    clean_email = str(payload.email).strip().lower()
+    email_key = f"email:{clean_email}"
+    ip_key = f"ip:{client_ip}"
+    ip_limit = settings.email_resend_rate_limit_attempts * 2
+    if email_resend_rate_limiter.is_limited(
+        email_key,
+        settings.email_resend_rate_limit_attempts,
+        settings.email_resend_rate_limit_window_seconds,
+    ) or email_resend_rate_limiter.is_limited(
+        ip_key,
+        ip_limit,
+        settings.email_resend_rate_limit_window_seconds,
+    ):
+        raise HTTPException(
+            status_code=429,
+            detail="Too many resend requests. Please wait a few minutes and try again.",
+        )
+    email_resend_rate_limiter.record_failure(
+        email_key,
+        settings.email_resend_rate_limit_window_seconds,
+    )
+    email_resend_rate_limiter.record_failure(
+        ip_key,
+        settings.email_resend_rate_limit_window_seconds,
+    )
+
+    stmt = (
+        select(Order, Product)
+        .join(Product, Order.product_id == Product.id)
+        .where(
+            Order.email == clean_email,
+            Order.status == "paid",
+        )
+    )
+    if payload.product_slug:
+        stmt = stmt.where(Product.slug == payload.product_slug)
+
+    row = db.execute(stmt.order_by(Order.created_at.desc()).limit(1)).first()
+    if row:
+        order, product = row
+        now = datetime.now(UTC)
+        db.execute(
+            update(DownloadToken)
+            .where(
+                DownloadToken.order_id == order.id,
+                DownloadToken.revoked_at.is_(None),
+            )
+            .values(revoked_at=now)
+        )
+        raw_token, token_row = _issue_download_token(db, settings, order.id)
+        payment = db.scalar(
+            select(Payment)
+            .where(Payment.order_id == order.id, Payment.status == "captured")
+            .order_by(Payment.created_at.desc())
+        )
+        db.commit()
+        deliver_order_email(
+            db=db,
+            settings=settings,
+            provider=email_provider,
+            order=order,
+            product=product,
+            raw_token=raw_token,
+            expires_at=token_row.expires_at,
+            kind="download_reissue",
+            payment_id=payment.gateway_payment_id if payment else None,
+        )
+
+    return ResendBuyerDownloadOut(
+        message="If a paid order matches that email, a fresh download link has been sent."
+    )

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Copy, KeyRound, Receipt, Search } from 'lucide-react'
+import { Copy, KeyRound, Mail, Receipt, Search } from 'lucide-react'
 import { Link } from 'react-router'
 import { ApiError } from '../../../shared/api/http'
 import { formatMinorCurrency } from '../../../shared/utils/currency'
@@ -8,7 +8,11 @@ import type {
   AdminOrderStatus,
   ReissueDownloadResponse,
 } from '../../../types/admin'
-import { fetchAdminOrders, reissueOrderDownload } from '../api/adminApi'
+import {
+  fetchAdminOrders,
+  reissueOrderDownload,
+  resendOrderEmail,
+} from '../api/adminApi'
 import { useToast } from '../components/useToast'
 import { AdminLayout } from '../layouts/AdminLayout'
 
@@ -18,6 +22,12 @@ const ORDER_STATUS_STYLES: Record<AdminOrderStatus, string> = {
   failed: 'border-red-300 bg-red-50 text-red-900',
   refunded: 'border-slate-300 bg-slate-100 text-slate-800',
   cancelled: 'border-slate-300 bg-slate-100 text-slate-800',
+}
+
+const EMAIL_STATUS_STYLES: Record<'sent' | 'pending' | 'failed', string> = {
+  sent: 'border-emerald-300 bg-emerald-50 text-emerald-900',
+  pending: 'border-amber-300 bg-amber-50 text-amber-900',
+  failed: 'border-red-300 bg-red-50 text-red-900',
 }
 
 export function AdminOrdersPage() {
@@ -63,6 +73,33 @@ export function AdminOrdersPage() {
           err instanceof ApiError
             ? err.message
             : 'Unable to reissue download link',
+      })
+    },
+  })
+
+  const resendEmailMutation = useMutation({
+    mutationFn: (orderId: string) => resendOrderEmail(orderId),
+    onSuccess: async (result) => {
+      await queryClient.invalidateQueries({ queryKey: ['admin-orders'] })
+      if (result.status === 'sent') {
+        showToast({
+          tone: 'success',
+          title: 'Receipt & download email sent',
+        })
+      } else {
+        showToast({
+          tone: 'error',
+          title: 'Email delivery failed and queued for retry',
+        })
+      }
+    },
+    onError: (err) => {
+      showToast({
+        tone: 'error',
+        title:
+          err instanceof ApiError
+            ? err.message
+            : 'Unable to resend receipt email',
       })
     },
   })
@@ -170,6 +207,7 @@ export function AdminOrdersPage() {
                   <th className="px-4 py-3.5">eBook</th>
                   <th className="px-4 py-3.5">Amount</th>
                   <th className="px-4 py-3.5">Status</th>
+                  <th className="px-4 py-3.5">Email</th>
                   <th className="px-4 py-3.5">Downloads</th>
                   <th className="px-4 py-3.5">Created</th>
                   <th className="px-4 py-3.5 text-right">Actions</th>
@@ -210,6 +248,21 @@ export function AdminOrdersPage() {
                         {order.status}
                       </span>
                     </td>
+                    <td className="px-4 py-3.5">
+                      {order.latest_email_status ? (
+                        <span
+                          className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-semibold capitalize ${EMAIL_STATUS_STYLES[order.latest_email_status]}`}
+                        >
+                          {order.latest_email_status}
+                          {order.latest_email_attempts &&
+                          order.latest_email_attempts > 1
+                            ? ` (${order.latest_email_attempts})`
+                            : ''}
+                        </span>
+                      ) : (
+                        <span className="text-xs text-ink-muted">—</span>
+                      )}
+                    </td>
                     <td className="px-4 py-3.5 text-ink-muted">
                       {order.downloads_used}
                     </td>
@@ -221,18 +274,29 @@ export function AdminOrdersPage() {
                     </td>
                     <td className="px-4 py-3.5 text-right">
                       {order.status === 'paid' ? (
-                        <button
-                          type="button"
-                          disabled={reissueMutation.isPending}
-                          onClick={() => reissueMutation.mutate(order.id)}
-                          className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg border border-navy/20 px-3 py-1.5 text-xs font-semibold text-navy hover:bg-ivory disabled:opacity-60"
-                        >
-                          <KeyRound
-                            className="h-3.5 w-3.5"
-                            aria-hidden="true"
-                          />
-                          <span>Reissue Link</span>
-                        </button>
+                        <div className="inline-flex flex-wrap justify-end gap-2">
+                          <button
+                            type="button"
+                            disabled={resendEmailMutation.isPending}
+                            onClick={() => resendEmailMutation.mutate(order.id)}
+                            className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg border border-navy/20 px-3 py-1.5 text-xs font-semibold text-navy hover:bg-ivory disabled:opacity-60"
+                          >
+                            <Mail className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>Resend Email</span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={reissueMutation.isPending}
+                            onClick={() => reissueMutation.mutate(order.id)}
+                            className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg border border-navy/20 px-3 py-1.5 text-xs font-semibold text-navy hover:bg-ivory disabled:opacity-60"
+                          >
+                            <KeyRound
+                              className="h-3.5 w-3.5"
+                              aria-hidden="true"
+                            />
+                            <span>Reissue Link</span>
+                          </button>
+                        </div>
                       ) : (
                         <span className="text-xs text-ink-muted">—</span>
                       )}

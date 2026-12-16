@@ -63,6 +63,16 @@ class OrderConfirmationOut(BaseModel):
     download_file_url: str | None = None
     download_expires_at: datetime | None = None
     max_downloads: int | None = None
+    email_delivery_status: Literal["pending", "sent", "failed"] | None = None
+
+
+class ResendBuyerDownloadIn(BaseModel):
+    email: EmailStr
+    product_slug: str | None = Field(default=None, pattern=SLUG, max_length=120)
+
+
+class ResendBuyerDownloadOut(BaseModel):
+    message: str
 
 
 class DownloadInfoOut(BaseModel):

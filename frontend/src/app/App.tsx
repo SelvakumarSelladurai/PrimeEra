@@ -76,6 +76,11 @@ const DownloadPage = lazy(() =>
     default: m.DownloadPage,
   })),
 )
+const ResendDownloadPage = lazy(() =>
+  import('../features/checkout/ResendDownloadPage').then((m) => ({
+    default: m.ResendDownloadPage,
+  })),
+)
 
 function NotFoundPage() {
   return (
@@ -231,7 +236,9 @@ export function App() {
           : 'PrimeEra'
 
     const isPrivateRoute =
-      pathname.startsWith('/admin') || pathname.startsWith('/downloads')
+      pathname.startsWith('/admin') ||
+      pathname.startsWith('/downloads') ||
+      pathname.startsWith('/resend-download')
     const robotsMeta = document.querySelector('meta[name="robots"]')
     if (isPrivateRoute && robotsMeta) {
       robotsMeta.setAttribute('content', 'noindex, nofollow')
@@ -258,6 +265,14 @@ export function App() {
                 element={
                   <AdminRouteSuspense>
                     <DownloadPage />
+                  </AdminRouteSuspense>
+                }
+              />
+              <Route
+                path="/resend-download"
+                element={
+                  <AdminRouteSuspense>
+                    <ResendDownloadPage />
                   </AdminRouteSuspense>
                 }
               />

@@ -152,14 +152,20 @@ export function Footer({ footerRef, storefront }: FooterProps) {
           <p>
             © {currentYear} {site.name}. All rights reserved.
           </p>
-          <p>
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <Link
+              to="/resend-download"
+              className="underline underline-offset-4 hover:text-gold"
+            >
+              Resend download link
+            </Link>
+            <span aria-hidden="true">·</span>
             <Link
               to="/admin/login"
               className="underline underline-offset-4 hover:text-gold"
             >
               Owner sign in
             </Link>
-            {' · '}Checkout opens in a future release.
           </p>
         </div>
       </Container>

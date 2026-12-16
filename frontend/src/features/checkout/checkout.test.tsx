@@ -18,6 +18,7 @@ import { AdminOrdersPage } from '../admin/orders/AdminOrdersPage'
 import * as checkoutApi from './api/checkoutApi'
 import { CheckoutModal } from './components/CheckoutModal'
 import { DownloadPage } from './DownloadPage'
+import { ResendDownloadPage } from './ResendDownloadPage'
 
 function renderWithProviders(
   ui: React.ReactNode,
@@ -204,6 +205,9 @@ describe('Phase 6 Checkout, Download & Admin Orders', () => {
           gateway_payment_id: 'pay_stub_001',
           downloads_used: 1,
           active_token_expires_at: '2026-12-19T12:00:00Z',
+          latest_email_status: 'sent',
+          latest_email_attempts: 1,
+          latest_email_updated_at: '2026-12-16T10:01:00Z',
           created_at: '2026-12-16T10:00:00Z',
           updated_at: '2026-12-16T10:01:00Z',
         },
@@ -225,6 +229,16 @@ describe('Phase 6 Checkout, Download & Admin Orders', () => {
     const reissueSpy = vi
       .spyOn(adminApi, 'reissueOrderDownload')
       .mockResolvedValue(reissuePayload)
+    const resendEmailSpy = vi
+      .spyOn(adminApi, 'resendOrderEmail')
+      .mockResolvedValue({
+        order_id: 'ord-1',
+        delivery_id: 'del-1',
+        status: 'sent',
+        attempts: 1,
+        provider_message_id: 'console_abc123',
+        expires_at: '2026-12-19T12:00:00Z',
+      })
 
     renderWithProviders(
       <Routes>
@@ -236,6 +250,13 @@ describe('Phase 6 Checkout, Download & Admin Orders', () => {
     )
 
     expect(await screen.findByText('Aarav Mehta')).toBeInTheDocument()
+    expect(screen.getByText('sent')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /Resend Email/i }))
+    await waitFor(() => {
+      expect(resendEmailSpy).toHaveBeenCalledWith('ord-1')
+    })
+
     await user.click(screen.getByRole('button', { name: /Reissue Link/i }))
 
     await waitFor(() => {
@@ -243,6 +264,38 @@ describe('Phase 6 Checkout, Download & Admin Orders', () => {
     })
     expect(
       await screen.findByText(/Fresh download link ready/i),
+    ).toBeInTheDocument()
+  })
+
+  it('renders ResendDownloadPage and shows generic confirmation', async () => {
+    const user = userEvent.setup()
+    const resendSpy = vi
+      .spyOn(checkoutApi, 'resendBuyerDownloadLink')
+      .mockResolvedValue({
+        message:
+          'If a paid order matches that email, a fresh download link has been sent.',
+      })
+
+    renderWithProviders(
+      <Routes>
+        <Route path="/resend-download" element={<ResendDownloadPage />} />
+      </Routes>,
+      { initialEntries: ['/resend-download'] },
+    )
+
+    await user.type(
+      screen.getByLabelText(/Email address/i),
+      'reader@example.com',
+    )
+    await user.click(
+      screen.getByRole('button', { name: /Send Fresh Download Link/i }),
+    )
+
+    await waitFor(() => {
+      expect(resendSpy).toHaveBeenCalledWith({ email: 'reader@example.com' })
+    })
+    expect(
+      await screen.findByText(/If a paid order matches that email/i),
     ).toBeInTheDocument()
   })
 })

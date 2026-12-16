@@ -155,4 +155,30 @@ test('guest checkout stub flow, download page, and accessibility', async ({
       (v) => v.impact === 'serious' || v.impact === 'critical',
     ),
   ).toEqual([])
+
+  await page.route('**/api/v1/checkout/resend-download', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        message:
+          'If a paid order matches that email, a fresh download link has been sent.',
+      }),
+    })
+  })
+  await page.goto('/resend-download')
+  await page.getByLabel(/Email address/i).fill('reader@primeera.com')
+  await page.getByRole('button', { name: /Send Fresh Download Link/i }).click()
+  await expect(
+    page.getByText(/If a paid order matches that email/i),
+  ).toBeVisible()
+
+  const resendA11y = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    .analyze()
+  expect(
+    resendA11y.violations.filter(
+      (v) => v.impact === 'serious' || v.impact === 'critical',
+    ),
+  ).toEqual([])
 })

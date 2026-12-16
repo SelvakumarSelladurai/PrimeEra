@@ -259,6 +259,9 @@ class AdminOrderOut(BaseModel):
     gateway_payment_id: str | None
     downloads_used: int
     active_token_expires_at: datetime | None
+    latest_email_status: str | None = None
+    latest_email_attempts: int = 0
+    latest_email_updated_at: datetime | None = None
     created_at: datetime
     updated_at: datetime
 
@@ -277,3 +280,12 @@ class ReissueDownloadOut(BaseModel):
     download_file_url: str
     expires_at: datetime
     max_downloads: int
+
+
+class AdminResendEmailOut(BaseModel):
+    order_id: UUID
+    delivery_id: UUID
+    status: Literal["pending", "sent", "failed"]
+    attempts: int
+    provider_message_id: str | None
+    expires_at: datetime

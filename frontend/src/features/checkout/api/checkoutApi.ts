@@ -4,6 +4,8 @@ import type {
   CreateOrderResponse,
   DownloadMetadataResponse,
   OrderConfirmationResponse,
+  ResendBuyerDownloadPayload,
+  ResendBuyerDownloadResponse,
   VerifyPaymentPayload,
 } from '../../../types/checkout'
 
@@ -48,4 +50,16 @@ export function fetchDownloadMetadata(
 
 export function resolveDownloadFileUrl(path: string): string {
   return resolveApiUrl(path)
+}
+
+export function resendBuyerDownloadLink(
+  payload: ResendBuyerDownloadPayload,
+): Promise<ResendBuyerDownloadResponse> {
+  return apiRequest<ResendBuyerDownloadResponse>(
+    '/api/v1/checkout/resend-download',
+    {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    },
+  )
 }

@@ -56,6 +56,22 @@ class Settings(BaseSettings):
     download_max_attempts: int = Field(default=10, ge=1, le=100)
     public_base_url: str = "http://127.0.0.1:5180"
 
+    email_provider: Literal["auto", "resend", "smtp", "console"] = "auto"
+    email_from: str = "PrimeEra <noreply@primeera.in>"
+    email_reply_to: str = ""
+    resend_api_key: SecretStr = SecretStr("")
+    smtp_host: str = ""
+    smtp_port: int = Field(default=587, ge=1, le=65535)
+    smtp_user: str = ""
+    smtp_password: SecretStr = SecretStr("")
+    smtp_use_tls: bool = True
+    smtp_use_ssl: bool = False
+    email_max_retries: int = Field(default=5, ge=1, le=20)
+    email_retry_base_seconds: int = Field(default=60, ge=5, le=3600)
+    email_outbox_path: Path = BACKEND_ROOT / "private_storage" / "email_outbox"
+    email_resend_rate_limit_attempts: int = Field(default=5, ge=1, le=100)
+    email_resend_rate_limit_window_seconds: int = Field(default=900, ge=10, le=86400)
+
     @model_validator(mode="after")
     def validate_environment_security(self) -> "Settings":
         if self.app_env == "production" and not self.admin_cookie_secure:
@@ -64,6 +80,8 @@ class Settings(BaseSettings):
             raise ValueError("ADMIN_COOKIE_SECURE must be true when SameSite=none")
         if self.app_env == "production" and self.payment_provider == "stub":
             raise ValueError("PAYMENT_PROVIDER=stub is forbidden in production")
+        if self.app_env == "production" and self.email_provider == "console":
+            raise ValueError("EMAIL_PROVIDER=console is forbidden in production")
         if self.resolved_payment_provider == "razorpay":
             if not (
                 self.razorpay_key_id.strip()
@@ -77,6 +95,16 @@ class Settings(BaseSettings):
                 and not self.razorpay_webhook_secret.get_secret_value().strip()
             ):
                 raise ValueError("RAZORPAY_WEBHOOK_SECRET must be set in production")
+        if self.resolved_email_provider == "resend":
+            if not self.resend_api_key.get_secret_value().strip():
+                raise ValueError(
+                    "RESEND_API_KEY must be set when EMAIL_PROVIDER=resend"
+                )
+        if self.resolved_email_provider == "smtp":
+            if not self.smtp_host.strip():
+                raise ValueError("SMTP_HOST must be set when EMAIL_PROVIDER=smtp")
+            if self.smtp_use_tls and self.smtp_use_ssl:
+                raise ValueError("SMTP_USE_TLS and SMTP_USE_SSL cannot both be true")
         if self.storage_provider == "r2":
             has_endpoint = bool(
                 self.r2_endpoint_url.strip() or self.r2_account_id.strip()
@@ -107,6 +135,20 @@ class Settings(BaseSettings):
         if self.app_env == "production":
             raise ValueError("Razorpay credentials must be configured in production")
         return "stub"
+
+    @property
+    def resolved_email_provider(self) -> Literal["resend", "smtp", "console"]:
+        if self.email_provider in ("resend", "smtp", "console"):
+            return self.email_provider
+        if self.resend_api_key.get_secret_value().strip():
+            return "resend"
+        if self.smtp_host.strip():
+            return "smtp"
+        if self.app_env == "production":
+            raise ValueError(
+                "RESEND_API_KEY or SMTP_HOST must be configured in production"
+            )
+        return "console"
 
     @property
     def resolved_r2_endpoint(self) -> str:
