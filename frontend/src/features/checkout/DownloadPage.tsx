@@ -75,6 +75,12 @@ export function DownloadPage() {
                 <span>Retry</span>
               </button>
               <Link
+                to="/resend-download"
+                className="inline-flex min-h-11 items-center rounded-lg border border-navy/25 px-4 py-2.5 text-sm font-semibold text-navy hover:bg-ivory"
+              >
+                Resend Link by Email
+              </Link>
+              <Link
                 to="/books"
                 className="inline-flex min-h-11 items-center rounded-lg bg-navy px-5 py-2.5 text-sm font-semibold text-ivory hover:bg-navy/90"
               >

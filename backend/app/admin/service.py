@@ -7,6 +7,9 @@ from sqlalchemy.orm import Session
 
 from ..core.config import Settings
 from ..core.security import SLUG_REGEX, generate_token, hash_token, slugify_text
+from ..email import deliver_order_email
+from ..email.provider import EmailProvider
+from ..email.service import latest_email_map_for_orders
 from ..models import (
     AdminAuditLog,
     AdminUser,
@@ -24,6 +27,7 @@ from .schemas import (
     ActivityListResponse,
     AdminOrderListResponse,
     AdminOrderOut,
+    AdminResendEmailOut,
     AuditLogOut,
     CategoryCreate,
     CategoryOut,
@@ -826,6 +830,7 @@ def list_orders(
     payment_map: dict[UUID, str] = {}
     download_count_map: dict[UUID, int] = {}
     token_expiry_map: dict[UUID, datetime] = {}
+    email_map = latest_email_map_for_orders(db, order_ids)
 
     if order_ids:
         payment_rows = db.execute(
@@ -875,6 +880,15 @@ def list_orders(
             gateway_payment_id=payment_map.get(order.id),
             downloads_used=download_count_map.get(order.id, 0),
             active_token_expires_at=token_expiry_map.get(order.id),
+            latest_email_status=(
+                email_map[order.id].status if order.id in email_map else None
+            ),
+            latest_email_attempts=(
+                email_map[order.id].attempts if order.id in email_map else 0
+            ),
+            latest_email_updated_at=(
+                email_map[order.id].updated_at if order.id in email_map else None
+            ),
             created_at=order.created_at,
             updated_at=order.updated_at,
         )
@@ -935,4 +949,79 @@ def reissue_order_download(
         download_file_url=f"/api/v1/downloads/{raw_token}/file",
         expires_at=expires_at,
         max_downloads=settings.download_max_attempts,
+    )
+
+
+def resend_order_email(
+    db: Session,
+    *,
+    settings: Settings,
+    email_provider: EmailProvider,
+    order_id: UUID,
+    admin_user_id: UUID,
+) -> AdminResendEmailOut:
+    order = db.scalar(select(Order).where(Order.id == order_id).with_for_update())
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found")
+    if order.status != "paid":
+        raise HTTPException(
+            status_code=409,
+            detail="Receipt emails can only be resent for paid orders",
+        )
+    product = db.get(Product, order.product_id)
+    if not product:
+        raise HTTPException(status_code=404, detail="Product not found")
+
+    now = datetime.now(UTC)
+    db.execute(
+        update(DownloadToken)
+        .where(
+            DownloadToken.order_id == order.id,
+            DownloadToken.revoked_at.is_(None),
+        )
+        .values(revoked_at=now)
+    )
+
+    raw_token = generate_token()
+    expires_at = now + timedelta(hours=settings.download_token_ttl_hours)
+    db.add(
+        DownloadToken(
+            order_id=order.id,
+            token_hash=hash_token(raw_token),
+            expires_at=expires_at,
+        )
+    )
+    payment = db.scalar(
+        select(Payment)
+        .where(Payment.order_id == order.id, Payment.status == "captured")
+        .order_by(Payment.created_at.desc())
+    )
+    record_audit_log(
+        db,
+        admin_user_id=admin_user_id,
+        action="order.email_resent",
+        entity_type="order",
+        entity_id=str(order.id),
+        summary=f"Resent receipt & download email to {order.email}",
+    )
+    db.commit()
+
+    delivery = deliver_order_email(
+        db=db,
+        settings=settings,
+        provider=email_provider,
+        order=order,
+        product=product,
+        raw_token=raw_token,
+        expires_at=expires_at,
+        kind="download_reissue",
+        payment_id=payment.gateway_payment_id if payment else None,
+    )
+    return AdminResendEmailOut(
+        order_id=order.id,
+        delivery_id=delivery.id,
+        status=delivery.status,  # type: ignore[arg-type]
+        attempts=delivery.attempts,
+        provider_message_id=delivery.provider_message_id,
+        expires_at=expires_at,
     )

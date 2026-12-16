@@ -426,7 +426,9 @@ function CheckoutModalBody({
         <div className="flex flex-col gap-4">
           <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-950">
             <p className="font-semibold">
-              Receipt sent for {confirmation.buyer_email}
+              {confirmation.email_delivery_status === 'failed'
+                ? `Payment confirmed for ${confirmation.buyer_email} (receipt email queued for retry)`
+                : `Receipt & download link sent to ${confirmation.buyer_email}`}
             </p>
             <p className="mt-1 font-mono text-xs">
               Order: {confirmation.order_id}

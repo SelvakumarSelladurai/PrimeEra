@@ -5,6 +5,7 @@ from fastapi import APIRouter, File, HTTPException, Query, Response, UploadFile
 from sqlalchemy import select
 
 from ..auth.dependencies import DB, AppSettings, CurrentAdmin, VerifiedAdmin
+from ..email import get_email_provider
 from ..models import Product, ProductFile
 from ..storage.service import (
     delete_preview_file,
@@ -15,6 +16,7 @@ from . import service
 from .schemas import (
     ActivityListResponse,
     AdminOrderListResponse,
+    AdminResendEmailOut,
     CategoryCreate,
     CategoryOut,
     CategoryUpdate,
@@ -293,6 +295,23 @@ def reissue_order_download(
     return service.reissue_order_download(
         db,
         settings=settings,
+        order_id=order_id,
+        admin_user_id=ctx.user.id,
+    )
+
+
+@router.post("/orders/{order_id}/resend-email")
+def resend_order_email(
+    order_id: UUID,
+    db: DB,
+    settings: AppSettings,
+    ctx: VerifiedAdmin,
+) -> AdminResendEmailOut:
+    email_provider = get_email_provider(settings)
+    return service.resend_order_email(
+        db,
+        settings=settings,
+        email_provider=email_provider,
         order_id=order_id,
         admin_user_id=ctx.user.id,
     )

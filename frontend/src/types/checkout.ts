@@ -55,6 +55,16 @@ export interface OrderConfirmationResponse {
   readonly download_file_url: string | null
   readonly download_expires_at: string | null
   readonly max_downloads: number | null
+  readonly email_delivery_status?: 'pending' | 'sent' | 'failed' | null
+}
+
+export interface ResendBuyerDownloadPayload {
+  readonly email: string
+  readonly product_slug?: string
+}
+
+export interface ResendBuyerDownloadResponse {
+  readonly message: string
 }
 
 export interface DownloadMetadataResponse {

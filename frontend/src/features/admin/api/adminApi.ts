@@ -12,6 +12,7 @@ import type {
   AdminOrderStatus,
   AdminProductDetail,
   AdminProductListResponse,
+  AdminResendEmailResponse,
   AdminTargetAudienceItem,
   AdminUser,
   ProductFileMeta,
@@ -272,6 +273,15 @@ export function reissueOrderDownload(
 ): Promise<ReissueDownloadResponse> {
   return apiRequest<ReissueDownloadResponse>(
     `/api/v1/admin/orders/${encodeURIComponent(orderId)}/reissue-download`,
+    { method: 'POST' },
+  )
+}
+
+export function resendOrderEmail(
+  orderId: string,
+): Promise<AdminResendEmailResponse> {
+  return apiRequest<AdminResendEmailResponse>(
+    `/api/v1/admin/orders/${encodeURIComponent(orderId)}/resend-email`,
     { method: 'POST' },
   )
 }

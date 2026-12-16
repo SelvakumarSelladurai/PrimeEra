@@ -332,13 +332,18 @@ test.describe('Phase 5 real-backend owner publishing workflow', () => {
 
       // 21-22. Unpublish and verify removal from public storefront
       await page.goto('/admin/products')
-      await page.getByRole('button', { name: 'Unpublish' }).first().click()
+      await page
+        .locator('tr', { hasText: bookTitle })
+        .getByRole('button', { name: 'Unpublish' })
+        .click()
       await page
         .getByRole('dialog')
         .getByRole('button', { name: 'Unpublish' })
         .click()
       await expect(
-        page.locator('table').getByText('Draft', { exact: true }).first(),
+        page
+          .locator('tr', { hasText: bookTitle })
+          .getByText('Draft', { exact: true }),
       ).toBeVisible()
 
       const afterUnpub = await request.get(`/api/v1/products/${bookSlug}`)

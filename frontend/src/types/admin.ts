@@ -141,6 +141,9 @@ export interface AdminOrderItem {
   readonly gateway_payment_id: string | null
   readonly downloads_used: number
   readonly active_token_expires_at: string | null
+  readonly latest_email_status?: 'pending' | 'sent' | 'failed' | null
+  readonly latest_email_attempts?: number
+  readonly latest_email_updated_at?: string | null
   readonly created_at: string
   readonly updated_at: string
 }
@@ -159,4 +162,13 @@ export interface ReissueDownloadResponse {
   readonly download_file_url: string
   readonly expires_at: string
   readonly max_downloads: number
+}
+
+export interface AdminResendEmailResponse {
+  readonly order_id: string
+  readonly delivery_id: string
+  readonly status: 'pending' | 'sent' | 'failed'
+  readonly attempts: number
+  readonly provider_message_id: string | null
+  readonly expires_at: string
 }

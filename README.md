@@ -224,6 +224,33 @@ PUBLIC_BASE_URL=http://127.0.0.1:5180
   - `POST /api/v1/checkout/orders/{order_id}/simulate` — enabled only in local `stub` mode (`403` in Razorpay or production mode).
   - `POST /api/v1/webhooks/razorpay` — verifies `X-Razorpay-Signature`, deduplicates via `webhook_events`, handles `payment.captured`, `order.paid`, `payment.failed`, and `refund.processed` (which marks the order `refunded` and revokes active download tokens).
   - `GET /api/v1/downloads/{token}` & `GET /api/v1/downloads/{token}/file` — validates expiry, revocation, order status, and `DOWNLOAD_MAX_ATTEMPTS`, logs attempts to `download_logs`, and streams the private PDF with `Cache-Control: no-store`.
-- **Admin Orders (`/admin/orders`)**: Lists guest orders with search/status filtering, payment references, download usage counts, and a CSRF-protected **Reissue Link** action (`POST /api/v1/admin/orders/{order_id}/reissue-download`) that revokes prior tokens and logs to `admin_audit_logs`.
+- **Admin Orders (`/admin/orders`)**: Lists guest orders with search/status filtering, payment references, download usage counts, email delivery status, and CSRF-protected **Resend Email** and **Reissue Link** actions (`POST /api/v1/admin/orders/{order_id}/resend-email` and `reissue-download`) logged to `admin_audit_logs`.
+
+## Phase 7 — Automated Email Delivery & Link Recovery
+
+Phase 7 wires transactional receipt and protected download emails into checkout capture, webhook capture, admin resend, and self-service buyer link recovery. Production server hardening (Phase 8) remains pending.
+
+### Email Environment Variables (`backend/.env`)
+
+```env
+EMAIL_PROVIDER=auto
+EMAIL_FROM=PrimeEra <noreply@primeera.in>
+EMAIL_REPLY_TO=
+RESEND_API_KEY=
+SMTP_HOST=
+SMTP_PORT=587
+SMTP_USER=
+SMTP_PASSWORD=
+SMTP_USE_TLS=true
+SMTP_USE_SSL=false
+EMAIL_MAX_RETRIES=5
+EMAIL_RETRY_BASE_SECONDS=60
+```
+
+- **`EMAIL_PROVIDER=auto`**: selects **Resend** (`RESEND_API_KEY`) or **SMTP** (`SMTP_HOST`) when configured, and falls back to the non-production **console/outbox** adapter (`backend/private_storage/email_outbox`) in development/test (`console` is rejected when `APP_ENV=production`).
+- **Checkout & Webhook Email Delivery**: Automatically sends `purchase_receipt` emails upon first payment capture without ever rolling back a confirmed payment if email transport fails (`email_deliveries` tracks `pending` / `sent` / `failed`, attempt counts, and `next_attempt_at`).
+- **Retry CLI**: Run `uv run python -m app.cli retry-emails` (or `docker compose exec api /opt/primeera/bin/python -m app.cli retry-emails`) to process due pending/failed deliveries with exponential backoff and freshly minted download tokens.
+- **Buyer Self-Service Recovery (`/resend-download`)**: `POST /api/v1/checkout/resend-download` is rate-limited and enumeration-safe, returning an identical `200` confirmation message whether or not an email matches a paid order.
+
 
 
