@@ -213,3 +213,13 @@ def test_server_level_http_404_security_headers_and_catalog_routes(
     assert "immutable" in asset_res.headers["cache-control"]
     assert client.get("/robots.txt").status_code == 200
     assert client.get("/assets/../index.html").status_code == 404
+
+    # Runtime settings status exposes masked gateway/delivery summary without secrets
+    status_res = client.get("/api/v1/admin/settings/status")
+    assert status_res.status_code == 200
+    status_body = status_res.json()
+    assert status_body["payment_provider"] == "stub"
+    assert status_body["email_provider"] == "console"
+    assert status_body["storage_provider"] == "local"
+    assert status_body["webhook_path"] == "/api/v1/webhooks/razorpay"
+    assert "razorpay_key_secret" not in status_body

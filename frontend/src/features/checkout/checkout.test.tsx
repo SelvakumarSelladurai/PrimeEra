@@ -15,6 +15,7 @@ import * as adminApi from '../admin/api/adminApi'
 import { RequireAdmin } from '../admin/auth/RequireAdmin'
 import { ToastProvider } from '../admin/components/ToastContext'
 import { AdminOrdersPage } from '../admin/orders/AdminOrdersPage'
+import { AdminSettingsPage } from '../admin/settings/AdminSettingsPage'
 import * as checkoutApi from './api/checkoutApi'
 import { CheckoutModal } from './components/CheckoutModal'
 import { DownloadPage } from './DownloadPage'
@@ -297,5 +298,41 @@ describe('Phase 6 Checkout, Download & Admin Orders', () => {
     expect(
       await screen.findByText(/If a paid order matches that email/i),
     ).toBeInTheDocument()
+  })
+
+  it('renders AdminSettingsPage runtime payment gateway and delivery status', async () => {
+    vi.spyOn(adminApi, 'fetchCurrentAdmin').mockResolvedValue({
+      id: 'admin-1',
+      full_name: 'Owner',
+      email: 'owner@primeera.com',
+      is_active: true,
+      last_login_at: null,
+    })
+    vi.spyOn(adminApi, 'fetchRuntimeSettingsStatus').mockResolvedValue({
+      app_env: 'development',
+      payment_provider: 'stub',
+      razorpay_key_id_masked: null,
+      razorpay_webhook_configured: false,
+      webhook_path: '/api/v1/webhooks/razorpay',
+      email_provider: 'console',
+      email_from: 'PrimeEra <noreply@primeera.in>',
+      storage_provider: 'local',
+      download_token_ttl_hours: 72,
+      download_max_attempts: 10,
+      serve_frontend: false,
+    })
+
+    renderWithProviders(
+      <Routes>
+        <Route path="/admin" element={<RequireAdmin />}>
+          <Route path="settings" element={<AdminSettingsPage />} />
+        </Route>
+      </Routes>,
+      { initialEntries: ['/admin/settings'] },
+    )
+
+    expect(await screen.findByText('Local Test Stub')).toBeInTheDocument()
+    expect(screen.getByText('Local Console Outbox')).toBeInTheDocument()
+    expect(screen.getByText('Local Private Storage')).toBeInTheDocument()
   })
 })

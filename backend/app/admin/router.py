@@ -27,6 +27,7 @@ from .schemas import (
     ProductListResponse,
     ProductUpdate,
     ReissueDownloadOut,
+    RuntimeSettingsStatusOut,
 )
 
 router = APIRouter(prefix="/api/v1/admin", tags=["Admin"])
@@ -315,3 +316,11 @@ def resend_order_email(
         order_id=order_id,
         admin_user_id=ctx.user.id,
     )
+
+
+@router.get("/settings/status")
+def runtime_settings_status(
+    settings: AppSettings,
+    _ctx: CurrentAdmin,
+) -> RuntimeSettingsStatusOut:
+    return service.get_runtime_settings_status(settings)

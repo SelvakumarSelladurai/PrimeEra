@@ -1,12 +1,22 @@
 import { useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useMutation } from '@tanstack/react-query'
-import { Eye, EyeOff, KeyRound, ShieldCheck } from 'lucide-react'
+import { useMutation, useQuery } from '@tanstack/react-query'
+import {
+  Copy,
+  CreditCard,
+  Eye,
+  EyeOff,
+  KeyRound,
+  ShieldCheck,
+} from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { ApiError } from '../../../shared/api/http'
 import { Button } from '../../../shared/ui/Button'
-import { changeAdminPassword } from '../api/adminApi'
+import {
+  changeAdminPassword,
+  fetchRuntimeSettingsStatus,
+} from '../api/adminApi'
 import { useToast } from '../components/useToast'
 import { AdminLayout } from '../layouts/AdminLayout'
 import { useAdminUser } from '../layouts/useAdminUser'
@@ -44,6 +54,11 @@ function SettingsContent() {
       new_password: '',
       confirm_password: '',
     },
+  })
+
+  const statusQuery = useQuery({
+    queryKey: ['admin-runtime-status'],
+    queryFn: fetchRuntimeSettingsStatus,
   })
 
   const mutation = useMutation({
@@ -228,6 +243,105 @@ function SettingsContent() {
             </Button>
           </div>
         </form>
+      </section>
+
+      {/* Gateway, Email & Storage Status */}
+      <section className="rounded-xl border border-navy/12 bg-surface p-6 lg:col-span-12">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 text-navy">
+            <CreditCard className="h-5 w-5 text-gold" aria-hidden="true" />
+            <h2 className="text-lg font-bold">
+              Payment Gateway, Email &amp; Storage Status
+            </h2>
+          </div>
+          {statusQuery.data ? (
+            <span className="rounded-full border border-navy/15 bg-ivory px-3 py-1 text-xs font-semibold tracking-wider text-navy uppercase">
+              Env: {statusQuery.data.app_env}
+            </span>
+          ) : null}
+        </div>
+
+        {statusQuery.isLoading ? (
+          <div className="mt-4 h-28 animate-pulse rounded-lg bg-ivory" />
+        ) : statusQuery.isError ? (
+          <p className="mt-4 text-sm text-ink-muted">
+            Unable to load runtime integration status right now.
+          </p>
+        ) : statusQuery.data ? (
+          <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+            <div className="rounded-xl border border-navy/10 bg-ivory p-4 text-sm">
+              <p className="text-xs font-semibold text-ink-muted uppercase">
+                Payment Gateway
+              </p>
+              <p className="mt-1 font-display text-base font-bold text-navy">
+                {statusQuery.data.payment_provider === 'razorpay'
+                  ? 'Razorpay Active'
+                  : 'Local Test Stub'}
+              </p>
+              <p className="mt-1 font-mono text-xs text-ink-muted">
+                {statusQuery.data.razorpay_key_id_masked
+                  ? `Key: ${statusQuery.data.razorpay_key_id_masked}`
+                  : 'Add RAZORPAY_KEY_ID & SECRET in backend/.env'}
+              </p>
+              <p className="mt-1 text-xs text-ink-muted">
+                Webhook Secret:{' '}
+                {statusQuery.data.razorpay_webhook_configured
+                  ? 'Configured'
+                  : 'Not set'}
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-navy/10 bg-ivory p-4 text-sm">
+              <p className="text-xs font-semibold text-ink-muted uppercase">
+                Razorpay Webhook URL
+              </p>
+              <p className="mt-1 font-mono text-xs break-all text-navy">
+                {`${window.location.origin}${statusQuery.data.webhook_path}`}
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  const full = `${window.location.origin}${statusQuery.data.webhook_path}`
+                  void navigator.clipboard?.writeText(full)
+                  showToast({ tone: 'info', title: 'Webhook URL copied' })
+                }}
+                className="mt-3 inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-navy/20 bg-surface px-3 py-1 text-xs font-semibold text-navy hover:bg-ivory"
+              >
+                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Copy Webhook URL</span>
+              </button>
+            </div>
+
+            <div className="rounded-xl border border-navy/10 bg-ivory p-4 text-sm">
+              <p className="text-xs font-semibold text-ink-muted uppercase">
+                Email Transport
+              </p>
+              <p className="mt-1 font-display text-base font-bold text-navy capitalize">
+                {statusQuery.data.email_provider === 'console'
+                  ? 'Local Console Outbox'
+                  : statusQuery.data.email_provider}
+              </p>
+              <p className="mt-1 text-xs break-all text-ink-muted">
+                From: {statusQuery.data.email_from}
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-navy/10 bg-ivory p-4 text-sm">
+              <p className="text-xs font-semibold text-ink-muted uppercase">
+                Storage &amp; Downloads
+              </p>
+              <p className="mt-1 font-display text-base font-bold text-navy uppercase">
+                {statusQuery.data.storage_provider === 'r2'
+                  ? 'Cloudflare R2'
+                  : 'Local Private Storage'}
+              </p>
+              <p className="mt-1 text-xs text-ink-muted">
+                Links: {statusQuery.data.download_token_ttl_hours}h expiry ·{' '}
+                {statusQuery.data.download_max_attempts} max downloads
+              </p>
+            </div>
+          </div>
+        ) : null}
       </section>
     </div>
   )

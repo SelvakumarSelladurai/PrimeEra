@@ -18,6 +18,7 @@ import type {
   ProductFileMeta,
   ProductStatus,
   ReissueDownloadResponse,
+  RuntimeSettingsStatus,
 } from '../../../types/admin'
 
 export interface LoginPayload {
@@ -284,4 +285,8 @@ export function resendOrderEmail(
     `/api/v1/admin/orders/${encodeURIComponent(orderId)}/resend-email`,
     { method: 'POST' },
   )
+}
+
+export function fetchRuntimeSettingsStatus(): Promise<RuntimeSettingsStatus> {
+  return apiRequest<RuntimeSettingsStatus>('/api/v1/admin/settings/status')
 }
