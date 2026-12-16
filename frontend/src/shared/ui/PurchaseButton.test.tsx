@@ -2,9 +2,10 @@ import { useState } from 'react'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { domAnimation, LazyMotion, MotionConfig } from 'motion/react'
+import { MemoryRouter } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 import { primaryProduct } from '../../config/product'
-import { PurchaseNoticeModal } from '../../features/landing/components/PurchaseNoticeModal'
+import { CheckoutModal } from '../../features/checkout/components/CheckoutModal'
 import type { Product } from '../../types/product'
 import { PurchaseButton } from './PurchaseButton'
 
@@ -16,26 +17,28 @@ function PurchaseFlowHarness({
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null)
 
   return (
-    <LazyMotion features={domAnimation}>
-      <MotionConfig reducedMotion="user">
-        <PurchaseButton
-          label="Buy Now · ₹199"
-          onPurchaseClick={(product) => {
-            onSelect(product)
-            setSelectedProduct(product)
-          }}
-        />
-        <PurchaseNoticeModal
-          product={selectedProduct}
-          onClose={() => setSelectedProduct(null)}
-        />
-      </MotionConfig>
-    </LazyMotion>
+    <MemoryRouter>
+      <LazyMotion features={domAnimation}>
+        <MotionConfig reducedMotion="user">
+          <PurchaseButton
+            label="Buy Now · ₹199"
+            onPurchaseClick={(product) => {
+              onSelect(product)
+              setSelectedProduct(product)
+            }}
+          />
+          <CheckoutModal
+            product={selectedProduct}
+            onClose={() => setSelectedProduct(null)}
+          />
+        </MotionConfig>
+      </LazyMotion>
+    </MemoryRouter>
   )
 }
 
 describe('PurchaseButton', () => {
-  it('renders the provided label and triggers centralized purchase notice handling', async () => {
+  it('renders the provided label and opens guest checkout modal', async () => {
     const user = userEvent.setup()
     const handleSelect = vi.fn()
     render(<PurchaseFlowHarness onSelect={handleSelect} />)
@@ -47,7 +50,7 @@ describe('PurchaseButton', () => {
     expect(handleSelect).toHaveBeenCalledWith(primaryProduct)
     expect(
       screen.getByRole('heading', {
-        name: /Purchasing is unavailable in this preview/i,
+        name: /Instant digital checkout/i,
       }),
     ).toBeInTheDocument()
   })

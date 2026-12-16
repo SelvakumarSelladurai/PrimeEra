@@ -66,6 +66,16 @@ const AdminSettingsPage = lazy(() =>
     default: m.AdminSettingsPage,
   })),
 )
+const AdminOrdersPage = lazy(() =>
+  import('../features/admin/orders/AdminOrdersPage').then((m) => ({
+    default: m.AdminOrdersPage,
+  })),
+)
+const DownloadPage = lazy(() =>
+  import('../features/checkout/DownloadPage').then((m) => ({
+    default: m.DownloadPage,
+  })),
+)
 
 function NotFoundPage() {
   return (
@@ -220,9 +230,10 @@ export function App() {
           ? `${heading} | PrimeEra`
           : 'PrimeEra'
 
-    const isAdminRoute = pathname.startsWith('/admin')
+    const isPrivateRoute =
+      pathname.startsWith('/admin') || pathname.startsWith('/downloads')
     const robotsMeta = document.querySelector('meta[name="robots"]')
-    if (isAdminRoute && robotsMeta) {
+    if (isPrivateRoute && robotsMeta) {
       robotsMeta.setAttribute('content', 'noindex, nofollow')
     }
 
@@ -242,6 +253,14 @@ export function App() {
               <Route path="/books" element={<Storefront />} />
               <Route path="/books/:slug" element={<BookRoute />} />
               <Route path="/category/:slug" element={<CategoryRoute />} />
+              <Route
+                path="/downloads/:token"
+                element={
+                  <AdminRouteSuspense>
+                    <DownloadPage />
+                  </AdminRouteSuspense>
+                }
+              />
 
               <Route
                 path="/admin/login"
@@ -304,6 +323,14 @@ export function App() {
                   element={
                     <AdminRouteSuspense>
                       <AdminCategoriesPage />
+                    </AdminRouteSuspense>
+                  }
+                />
+                <Route
+                  path="orders"
+                  element={
+                    <AdminRouteSuspense>
+                      <AdminOrdersPage />
                     </AdminRouteSuspense>
                   }
                 />

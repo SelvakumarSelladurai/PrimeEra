@@ -116,8 +116,47 @@ export interface AdminDashboardData {
     readonly archived_books: number
     readonly featured_books: number
     readonly total_categories: number
+    readonly paid_orders_count?: number
+    readonly paid_revenue_minor?: number
   }
   readonly recently_updated: readonly AdminProductSummary[]
   readonly recently_published: readonly AdminProductSummary[]
   readonly recent_activity: readonly AdminAuditLog[]
+}
+
+export type AdminOrderStatus =
+  'pending' | 'paid' | 'failed' | 'refunded' | 'cancelled'
+
+export interface AdminOrderItem {
+  readonly id: string
+  readonly product_id: string
+  readonly product_title: string
+  readonly product_slug: string
+  readonly full_name: string
+  readonly email: string
+  readonly amount_minor: number
+  readonly currency: string
+  readonly status: AdminOrderStatus
+  readonly gateway_order_id: string | null
+  readonly gateway_payment_id: string | null
+  readonly downloads_used: number
+  readonly active_token_expires_at: string | null
+  readonly created_at: string
+  readonly updated_at: string
+}
+
+export interface AdminOrderListResponse {
+  readonly items: readonly AdminOrderItem[]
+  readonly total: number
+  readonly limit: number
+  readonly offset: number
+}
+
+export interface ReissueDownloadResponse {
+  readonly order_id: string
+  readonly download_token: string
+  readonly download_page_url: string
+  readonly download_file_url: string
+  readonly expires_at: string
+  readonly max_downloads: number
 }

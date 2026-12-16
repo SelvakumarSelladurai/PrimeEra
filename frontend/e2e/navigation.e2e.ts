@@ -88,7 +88,7 @@ test.describe('Landing page navigation, modals, and sticky mobile CTA', () => {
     await expect(page.locator('#faq')).toBeInViewport()
   })
 
-  test('purchase notice modal traps focus, makes background inert, and restores focus', async ({
+  test('checkout modal traps focus, makes background inert, and restores focus', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
@@ -102,9 +102,7 @@ test.describe('Landing page navigation, modals, and sticky mobile CTA', () => {
 
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()
-    await expect(dialog).toContainText(
-      'Purchasing is unavailable in this preview',
-    )
+    await expect(dialog).toContainText('Instant digital checkout')
     await expect(page.locator('#app-shell')).toHaveAttribute('inert', '')
 
     await page.keyboard.press('Escape')

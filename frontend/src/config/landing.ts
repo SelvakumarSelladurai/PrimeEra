@@ -20,7 +20,7 @@ export const landingContent: LandingContent = {
     secondaryCta: 'Preview eBook',
     noAccountLabel: 'No account required',
     plannedNotice:
-      'Instant digital access and secure checkout are planned for launch; purchasing is disabled in this Phase 2 preview.',
+      'Instant PDF download right after secure guest checkout—no account required.',
   },
   benefits: {
     eyebrow: 'Why This Format',

@@ -234,6 +234,8 @@ class DashboardSummaryOut(BaseModel):
     archived_books: int
     featured_books: int
     total_categories: int
+    paid_orders_count: int = 0
+    paid_revenue_minor: int = 0
 
 
 class DashboardResponse(BaseModel):
@@ -241,3 +243,37 @@ class DashboardResponse(BaseModel):
     recently_updated: list[ProductSummaryOut]
     recently_published: list[ProductSummaryOut]
     recent_activity: list[AuditLogOut]
+
+
+class AdminOrderOut(BaseModel):
+    id: UUID
+    product_id: UUID
+    product_title: str
+    product_slug: str
+    full_name: str
+    email: str
+    amount_minor: int
+    currency: str
+    status: str
+    gateway_order_id: str | None
+    gateway_payment_id: str | None
+    downloads_used: int
+    active_token_expires_at: datetime | None
+    created_at: datetime
+    updated_at: datetime
+
+
+class AdminOrderListResponse(BaseModel):
+    items: list[AdminOrderOut]
+    total: int
+    limit: int
+    offset: int
+
+
+class ReissueDownloadOut(BaseModel):
+    order_id: UUID
+    download_token: str
+    download_page_url: str
+    download_file_url: str
+    expires_at: datetime
+    max_downloads: int

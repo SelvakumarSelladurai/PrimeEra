@@ -76,7 +76,7 @@ test.describe('Automated WCAG 2.2 AA accessibility scans', () => {
     await assertNoSeriousViolations(page)
   })
 
-  test('open PurchaseNoticeModal', async ({ page }) => {
+  test('open CheckoutModal', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto('/books/the-next-era')
     await page

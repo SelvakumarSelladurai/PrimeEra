@@ -8,12 +8,15 @@ import type {
   AdminCategory,
   AdminChapter,
   AdminDashboardData,
+  AdminOrderListResponse,
+  AdminOrderStatus,
   AdminProductDetail,
   AdminProductListResponse,
   AdminTargetAudienceItem,
   AdminUser,
   ProductFileMeta,
   ProductStatus,
+  ReissueDownloadResponse,
 } from '../../../types/admin'
 
 export interface LoginPayload {
@@ -245,4 +248,30 @@ export function deletePreviewPdf(id: string): Promise<void> {
 
 export function resolveAdminAssetUrl(path: string | null): string | null {
   return path ? resolveApiUrl(path) : null
+}
+
+export function fetchAdminOrders(params?: {
+  q?: string
+  status?: AdminOrderStatus | ''
+  limit?: number
+  offset?: number
+}): Promise<AdminOrderListResponse> {
+  const search = new URLSearchParams()
+  if (params?.q) search.set('q', params.q)
+  if (params?.status) search.set('status', params.status)
+  if (params?.limit) search.set('limit', String(params.limit))
+  if (params?.offset) search.set('offset', String(params.offset))
+  const qs = search.toString()
+  return apiRequest<AdminOrderListResponse>(
+    `/api/v1/admin/orders${qs ? `?${qs}` : ''}`,
+  )
+}
+
+export function reissueOrderDownload(
+  orderId: string,
+): Promise<ReissueDownloadResponse> {
+  return apiRequest<ReissueDownloadResponse>(
+    `/api/v1/admin/orders/${encodeURIComponent(orderId)}/reissue-download`,
+    { method: 'POST' },
+  )
 }

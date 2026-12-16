@@ -14,7 +14,7 @@
     "test": "vitest run",
     "test:unit": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "test:browser": "playwright test e2e/routes.e2e.ts e2e/navigation.e2e.ts e2e/responsive.e2e.ts e2e/seo.e2e.ts e2e/admin-workflow.e2e.ts",
+    "test:browser": "playwright test e2e/routes.e2e.ts e2e/navigation.e2e.ts e2e/responsive.e2e.ts e2e/seo.e2e.ts e2e/checkout-download.e2e.ts e2e/admin-workflow.e2e.ts",
     "test:a11y": "playwright test e2e/accessibility.e2e.ts --project=chromium",
     "lighthouse": "node scripts/lighthouse.mjs",
     "seo:generate": "node scripts/generate-seo-assets.mjs",

@@ -318,9 +318,13 @@ test.describe('Phase 5 real-backend owner publishing workflow', () => {
 
       // 19-20. Edit price to ₹249 and verify updated public price
       await page.goto('/admin/products')
-      await page.getByRole('link', { name: 'Edit' }).first().click()
+      await page
+        .locator('tr', { hasText: bookTitle })
+        .getByRole('link', { name: 'Edit' })
+        .click()
       await page.getByLabel('Selling Price (INR) *').fill('249')
       await page.getByRole('button', { name: 'Save Changes' }).click()
+      await expect(page.getByText('eBook updated')).toBeVisible()
       await expect(page.getByText('₹249').first()).toBeVisible()
 
       await page.goto(`/books/${bookSlug}`)
