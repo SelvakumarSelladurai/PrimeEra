@@ -289,3 +289,17 @@ class AdminResendEmailOut(BaseModel):
     attempts: int
     provider_message_id: str | None
     expires_at: datetime
+
+
+class RuntimeSettingsStatusOut(BaseModel):
+    app_env: str
+    payment_provider: Literal["razorpay", "stub"]
+    razorpay_key_id_masked: str | None
+    razorpay_webhook_configured: bool
+    webhook_path: str
+    email_provider: Literal["resend", "smtp", "console"]
+    email_from: str
+    storage_provider: Literal["local", "r2"]
+    download_token_ttl_hours: int
+    download_max_attempts: int
+    serve_frontend: bool

@@ -172,3 +172,17 @@ export interface AdminResendEmailResponse {
   readonly provider_message_id: string | null
   readonly expires_at: string
 }
+
+export interface RuntimeSettingsStatus {
+  readonly app_env: string
+  readonly payment_provider: 'razorpay' | 'stub'
+  readonly razorpay_key_id_masked: string | null
+  readonly razorpay_webhook_configured: boolean
+  readonly webhook_path: string
+  readonly email_provider: 'resend' | 'smtp' | 'console'
+  readonly email_from: string
+  readonly storage_provider: 'local' | 'r2'
+  readonly download_token_ttl_hours: number
+  readonly download_max_attempts: number
+  readonly serve_frontend: boolean
+}

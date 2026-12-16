@@ -43,6 +43,7 @@ from .schemas import (
     ProductSummaryOut,
     ProductUpdate,
     ReissueDownloadOut,
+    RuntimeSettingsStatusOut,
     TargetAudienceItemIn,
 )
 
@@ -1024,4 +1025,31 @@ def resend_order_email(
         attempts=delivery.attempts,
         provider_message_id=delivery.provider_message_id,
         expires_at=expires_at,
+    )
+
+
+def _mask_key_id(raw_key: str) -> str | None:
+    clean = raw_key.strip()
+    if not clean:
+        return None
+    if len(clean) <= 8:
+        return "****"
+    return f"{clean[:9]}****{clean[-4:]}"
+
+
+def get_runtime_settings_status(settings: Settings) -> RuntimeSettingsStatusOut:
+    return RuntimeSettingsStatusOut(
+        app_env=settings.app_env,
+        payment_provider=settings.resolved_payment_provider,
+        razorpay_key_id_masked=_mask_key_id(settings.razorpay_key_id),
+        razorpay_webhook_configured=bool(
+            settings.razorpay_webhook_secret.get_secret_value().strip()
+        ),
+        webhook_path="/api/v1/webhooks/razorpay",
+        email_provider=settings.resolved_email_provider,
+        email_from=settings.email_from,
+        storage_provider=settings.storage_provider,
+        download_token_ttl_hours=settings.download_token_ttl_hours,
+        download_max_attempts=settings.download_max_attempts,
+        serve_frontend=settings.serve_frontend,
     )
